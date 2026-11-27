@@ -8,6 +8,7 @@ import argparse
 import csv
 import html
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -35,20 +36,40 @@ def rank(item, record):
     return 3
 
 
-def build(run_dir, comparison, out):
+def build(run_dir, comparison, out, *, reuse_report=None):
     run_dir, comparison = Path(run_dir).resolve(), Path(comparison).resolve()
-    out = new_output(out,run_dir/"queue",run_dir/"exports",comparison)
+    # Preserve interrupted and completed directories. The caller can choose
+    # a fresh sibling output; no recursive removal or overwriting.
+    protected = [run_dir/"queue",run_dir/"exports",comparison]
+    if reuse_report:
+        protected.append(Path(reuse_report).resolve())
+    out = new_output(out,*protected)
     queue_path = run_dir/"queue/review_queue.json"
     queue = json.loads(queue_path.read_text(encoding="utf-8-sig"))
     items = {key(i):i for i in queue["images"]}
     if len(items)!=len(queue["images"]):
         raise ValueError("Duplicate queue identity")
-    out.mkdir(parents=True)
-    compare(queue_path,out/"comparison",comparison)
-    report = json.loads((out/"comparison/ai_review_report.json").read_text(encoding="utf-8"))
+    if not items:
+        raise ValueError("Empty review queue")
+    if reuse_report:
+        report = json.loads(Path(reuse_report).read_text(encoding="utf-8-sig"))
+        mode = "existing_comparison_report"
+        print("Reusing completed comparison report (no new comparison).",file=sys.stderr,flush=True)
+    else:
+        out.mkdir(parents=True)
+        compare(queue_path,out/"comparison",comparison)
+        report = json.loads((out/"comparison/ai_review_report.json").read_text(encoding="utf-8"))
+        mode = "recomputed_comparison"
     records = {r["image_id"]:r for r in report["records"]}
-    if set(records)!=set(items):
-        raise ValueError("Comparison and queue identities differ")
+    if len(records)!=len(report["records"]) or set(records)!=set(items) or report["summary"].get("comparison_images")!=len(items):
+        raise ValueError("Incomplete comparison or mismatched queue identities")
+    for k,item in items.items():
+        for field in ("source_image_sha256","source_label_sha256"):
+            if records[k].get(field)!=item.get(field):
+                raise ValueError("Comparison report is stale: "+k)
+    out.mkdir(parents=True,exist_ok=True)
+    if reuse_report:
+        (out/"reused_comparison.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     order = sorted(items,key=lambda k:(rank(items[k],records[k]),items[k]["worker"],items[k]["image_name"]))
     (out/"overlays").mkdir()
     rows, counts = [], Counter()
@@ -60,7 +81,9 @@ def build(run_dir, comparison, out):
         priority = rank(item,record)
         counts[priority]+=1
         filename=f"{n:03d}.jpg"
-        tile(image,label,f'{item["worker"]}/{item["image_name"]}',size=(1280,440)).save(out/"overlays"/filename,quality=88)
+        tile(image,label,f'{item["worker"]}/{item["image_name"]}',size=(1280,440),instances=item["instances"]).save(out/"overlays"/filename,quality=88)
+        if n % 25 == 0 or n == len(order):
+            print(f"QC overlays: {n}/{len(order)} images",file=sys.stderr,flush=True)
         rows.append({"rank":n,"priority":priority,"worker":item["worker"],"image_name":item["image_name"],
                      "image_id":k,"issues":";".join(sorted({x["issue"] for x in record["flags"]}-{AGREEMENT})),
                      "proposals":len(record["alternative_operations"]),"status":"PENDING_HUMAN_QC","overlay":"overlays/"+filename})
@@ -80,7 +103,7 @@ def build(run_dir, comparison, out):
     links="".join(f'<li><a href="page_{i:03d}.html">Images {(i-1)*20+1}–{min(i*20,len(rows))}</a></li>' for i in range(1,pages+1))
     (out/"index.html").write_text('<!doctype html><meta charset="utf-8"><title>Team QC handoff</title><h1>Team QC handoff — draft only</h1><p>P0: empty/invalid/class/missing; P1: rare classes and special vehicles; P2: other disagreement; P3: remaining images. Every image still needs review.</p><p><a href="qc_priority.csv">Priority CSV</a></p><ul>'+links+'</ul>',encoding="utf-8")
     summary={"status":"READY_FOR_HUMAN_QC_NOT_TRAINING","images":len(rows),"priority_images":{str(i):counts[i] for i in range(4)},
-             "comparison":report["summary"],"human_approved_images":0,"labels_modified":False,
+             "comparison":report["summary"],"comparison_mode":mode,"human_approved_images":0,"labels_modified":False,
              "index":str(out/"index.html"),"priority_csv":str(out/"qc_priority.csv")}
     (out/"qc_summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return summary
@@ -91,8 +114,17 @@ def main():
     p.add_argument("--run-dir",type=Path,default=ROOT/"data/review/automation")
     p.add_argument("--comparison",type=Path,default=ROOT/"data/review/team45_600_ai/xuat_yolo_seg_nhap")
     p.add_argument("--out",type=Path,default=ROOT/"data/review/automation/qc_handoff")
+    p.add_argument("--reuse-report",type=Path,help="Reuse a completed comparison report after validating current candidate hashes")
     a=p.parse_args()
-    print(json.dumps(build(a.run_dir,a.comparison,a.out),ensure_ascii=True,indent=2))
+    out=a.out
+    if out.exists():
+        original=out
+        n=2
+        while out.exists():
+            out=original.with_name(f"{original.name}_{n:02d}")
+            n+=1
+        print(f"Preserving previous output; using {out}",file=sys.stderr,flush=True)
+    print(json.dumps(build(a.run_dir,a.comparison,out,reuse_report=a.reuse_report),ensure_ascii=True,indent=2))
 
 
 if __name__=="__main__":

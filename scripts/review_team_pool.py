@@ -35,12 +35,17 @@ def new_output(out, *inputs):
     return out
 
 
-def read_instances(label):
+def read_instances(label, cache=None):
     result = []
     for n, line in enumerate(label.read_text(encoding="utf-8-sig").splitlines(), 1):
         if not line.strip():
             continue
-        cls, pts, issue = parse_polygon(line)
+        if cache is None:
+            cls, pts, issue = parse_polygon(line)
+        else:
+            if line not in cache:
+                cache[line] = parse_polygon(line)
+            cls, pts, issue = cache[line]
         result.append({"line": n, "source_instance_id": str(n), "source_class_id": cls,
                        "source_class_name": CLASSES[cls] if type(cls) is int and 0 <= cls < len(CLASSES) else "UNKNOWN",
                        "points": pts if all(math.isfinite(x) for pt in pts for x in pt) else [],

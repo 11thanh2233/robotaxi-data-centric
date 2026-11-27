@@ -126,3 +126,19 @@ original/candidate overlays for all images. Open
 `data/review/automation/qc_handoff/index.html`. P0 and P1 first; P2 and P3
 still need review. Existing reviews and labels are untouched. Choose a fresh
 --out directory if rerunning. Share the output via the team Drive, not Git.
+
+### Recovering after an interrupted QC handoff
+
+If a completed comparison report already exists, reuse it without rerunning
+mask matching (warning counts retain the original comparison version):
+
+```powershell
+python scripts/prepare_qc_handoff.py --reuse-report data/review/automation/ai_assist_comparison/ai_review_report.json --out data/review/automation/qc_handoff_v2
+```
+
+The report must match the queue identities and candidate hashes. The renderer
+uses prevalidated queue polygons after verifying source hashes. Progress is
+printed every 25 images. If a requested output exists, the CLI chooses a new
+numbered sibling and prints its path, preserving incomplete and complete
+outputs. This restarts only the handoff stage, not the original preparation.
+For fresh revised comparison counts, omit --reuse-report.

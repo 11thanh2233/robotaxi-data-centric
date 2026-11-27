@@ -48,14 +48,25 @@ def proposal(action, source_ids, target_id, cls, reason, polygon=None):
     return result
 
 
-def compare_instances(original, comparison, width, height, threshold=.75):
+def compare_instances(original, comparison, width, height, threshold=.75, *, parsed=False):
     """Conservative one-to-one matching. Ambiguous splits/merges stay unresolved."""
     if width <= 0 or height <= 0 or not .5 <= threshold <= 1:
         raise ValueError("Invalid image dimensions or agreement threshold")
     scale = min(1., 640 / max(width, height))
     w, h = max(1, round(width * scale)), max(1, round(height * scale))
-    base = [x for x in original if valid(x)]
-    other = [x for x in (comparison or []) if valid(x)]
+    # read_instances already performs full polygon validation. Do not repeat
+    # the quadratic self-intersection test for each use of an instance.
+    def checked(x):
+        if parsed:
+            cls = x.get("source_class_id")
+            return type(cls) is int and 0 <= cls < len(CLASSES) and not x.get("issue_flags") and len(x.get("points", [])) >= 3
+        return valid(x)
+    base, invalid_base = [], []
+    other, invalid_other = [], []
+    for x in original:
+        (base if checked(x) else invalid_base).append(x)
+    for x in comparison or []:
+        (other if checked(x) else invalid_other).append(x)
     a = [mask(x, w, h) for x in base]
     b = [mask(x, w, h) for x in other]
     scores = np.array([[iou(x,y) for y in b] for x in a], dtype=float).reshape(len(a),len(b))
@@ -128,13 +139,10 @@ def compare_instances(original, comparison, width, height, threshold=.75):
             cid = str(instance["source_instance_id"])
             flags.append({"issue":"possible_missing_instance","comparison_id":cid,"class_id":instance["source_class_id"]})
             alternatives.append(proposal("ADD",[],"new-"+cid,instance["source_class_id"],"Second prediction suggests missing object; inspect before applying",instance["points"]))
-    for x in original:
-        if not valid(x):
-            flags.append({"issue":"invalid_original_geometry","source_id":x.get("source_instance_id")})
-    if comparison is not None:
-        for x in comparison:
-            if not valid(x):
-                flags.append({"issue":"invalid_comparison_geometry","comparison_id":x.get("source_instance_id")})
+    for x in invalid_base:
+        flags.append({"issue":"invalid_original_geometry","source_id":x.get("source_instance_id")})
+    for x in invalid_other:
+        flags.append({"issue":"invalid_comparison_geometry","comparison_id":x.get("source_instance_id")})
     if not original:
         flags.append({"issue":"empty_label_requires_visual_confirmation"})
     if comparison is None:
@@ -152,7 +160,7 @@ def run(queue_path, out, comparison=None, threshold=.75):
     inputs = [queue_path.parent] + ([comparison] if comparison else [])
     out = new_output(out, *inputs)
     records, drafts, totals = [], {}, Counter()
-    for item in items:
+    for number, item in enumerate(items, 1):
         identity = key(item)
         worker = item["worker"]
         if identity in drafts or worker not in WORKERS or item["source_dataset"] != f"Team pool {worker}":
@@ -165,15 +173,16 @@ def run(queue_path, out, comparison=None, threshold=.75):
         with Image.open(image) as im:
             w,h = im.size
             im.verify()
-        original = read_instances(label)
+        cache = {}  # identical polygons in the two versions need only one parse
+        original = read_instances(label, cache)
         second = None
         if comparison:
             other_image = comparison / worker / "images" / image.name
             other_label = comparison / worker / "labels" / label.name
             if not other_label.is_file() or digest(other_image) != item["source_image_sha256"]:
                 raise ValueError(f"Comparison image/label mismatch: {identity}")
-            second = read_instances(other_label)
-        ops, alternatives, flags = compare_instances(original,second,w,h,threshold)
+            second = read_instances(other_label, cache)
+        ops, alternatives, flags = compare_instances(original,second,w,h,threshold,parsed=True)
         semantic_flags = [x for x in flags if x["issue"] != "prediction_agreement_not_ground_truth"]
         for f in flags:
             totals[f["issue"]] += 1
@@ -190,6 +199,8 @@ def run(queue_path, out, comparison=None, threshold=.75):
                             "review_notes":"","operations":ops,"ai_alternative_operations":alternatives,
                             "issue_flags":sorted(set(item.get("issue_flags",[])+[x["issue"] for x in semantic_flags])),
                             "prepared_by":OWNER,"preparation_method":"AI_ASSISTED_DRAFT"}
+        if number % 25 == 0 or number == len(items):
+            print(f"Comparison: {number}/{len(items)} images",file=sys.stderr,flush=True)
     records.sort(key=lambda x:(x["priority"],x["image_id"]))
     summary = {"responsible_contributor":OWNER,"method":"AI-assisted computational review",
                "images_checked":len(records),"comparison_images":len(records) if comparison else 0,

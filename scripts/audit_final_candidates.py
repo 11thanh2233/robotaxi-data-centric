@@ -18,15 +18,20 @@ from robotaxi_data.yolo_seg import rasterize, area_at_640
 COLORS = ['#ff4444','#22bbff','#ffaa00','#bb55ee','#44ddaa','#ffee33','#dd99ff','#ff88bb','#ffffff','#22ffff','#99ff33']
 
 
-def tile(image, label, title, size=(480,300)):
+def tile(image, label, title, size=(480,300), *, instances=None):
     with Image.open(image) as source:
         im = source.convert('RGB')
     original = im.copy()
     layer = Image.new('RGBA', im.size)
     draw = ImageDraw.Draw(layer)
     w,h=im.size
-    for n,line in enumerate(label.read_text(encoding='utf-8-sig').splitlines(),1):
-        cls,pts,issue=parse_polygon(line)
+    if instances is None:
+        parsed = ((n, *parse_polygon(line)[:2]) for n,line in enumerate(label.read_text(encoding='utf-8-sig').splitlines(),1))
+    else:
+        # For the read-only QC renderer the caller has already hash-checked
+        # the candidate and uses its prevalidated queue instances.
+        parsed = ((x["line"], x["source_class_id"], x["points"]) for x in instances)
+    for n,cls,pts in parsed:
         if not pts or cls is None or not 0 <= cls < len(CLASSES):continue
         xy=[(x*w,y*h) for x,y in pts]
         if not np.isfinite(xy).all():continue
