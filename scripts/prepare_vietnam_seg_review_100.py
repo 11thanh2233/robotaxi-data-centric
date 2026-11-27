@@ -19,6 +19,8 @@ import shutil
 import struct
 from collections import Counter, defaultdict
 from pathlib import Path
+import numpy as np
+from robotaxi_data.yolo_seg import rasterize, area_at_640
 
 SOURCE_CLASSES = {0: "car", 1: "truck", 2: "bus", 3: "motorcycle"}
 TARGET_CLASSES = ["Car", "Bus", "Truck", "Other vehicle", "Motorcycle", "Motorcyclist",
@@ -73,37 +75,7 @@ def segments_intersect(a, b, c, d):
     return (o1 == 0 and on(a,c,b)) or (o2 == 0 and on(a,d,b)) or (o3 == 0 and on(c,a,d)) or (o4 == 0 and on(c,b,d))
 
 
-def polygon_issues(points):
-    # YOLO exporters may repeat the first vertex as the final vertex to show closure.
-    # It is redundant for an implicitly closed polygon and creates a zero-length edge.
-    points = list(points)
-    while len(points) > 1 and points[-1] == points[0]:
-        points.pop()
-    compact = []
-    for point in points:
-        if not compact or point != compact[-1]:
-            compact.append(point)
-    points = compact
-    issues = []
-    if len(points) < 3:
-        return ["fewer_than_3_points"]
-    if any(not math.isfinite(x) or not math.isfinite(y) or x < 0 or x > 1 or y < 0 or y > 1 for x,y in points):
-        issues.append("coordinate_out_of_range")
-    if len(set(points)) < 3:
-        issues.append("fewer_than_3_unique_points")
-    twice_area = sum(x*points[(i+1)%len(points)][1]-points[(i+1)%len(points)][0]*y for i,(x,y) in enumerate(points))
-    if abs(twice_area) <= 1e-14:
-        issues.append("zero_area")
-    n = len(points)
-    for i in range(n):
-        a,b = points[i], points[(i+1)%n]
-        for j in range(i+1,n):
-            if j == i or j == (i+1)%n or i == (j+1)%n:
-                continue
-            if segments_intersect(a,b,points[j],points[(j+1)%n]):
-                issues.append("self_intersection")
-                return issues
-    return issues
+from robotaxi_data.geometry import polygon_issues
 
 
 def parse_label_line(line):
@@ -186,10 +158,9 @@ def audit_and_prepare(source: Path, out: Path, report_dir: Path):
             if cls is None or cls not in SOURCE_CLASSES:
                 issues.append({"file": img.name, "line": lineno, "issue": problem}); unsafe_images.add(img.name); continue
             counts[cls] += 1; line_count[cls] += 1
-            if pts:
+            if pts and not problem:
                 # Polygon area converted to 640-long-edge scorer coordinates.
-                a = abs(sum(x*pts[(i+1)%len(pts)][1]-pts[(i+1)%len(pts)][0]*y for i,(x,y) in enumerate(pts))) * w*h/2
-                a *= (640/max(w,h))**2
+                a = area_at_640(float(rasterize([np.array(pts)*(w,h)],w,h).sum()),w,h)
                 if a < 64:
                     stats["small_masks_below_64px_at_640"] += 1
                     small_masks.append({"image": img.name,"line":lineno,"source_class":SOURCE_CLASSES[cls],"area_at_640_px":round(a,3)})
@@ -242,9 +213,11 @@ def audit_and_prepare(source: Path, out: Path, report_dir: Path):
             target_id = int(row.split(maxsplit=1)[0])
             stats["target_instances_in_training"][TARGET_CLASSES[target_id]] += 1
             stats["valid_polygons"] += 1
-    yaml = "path: .\ntrain: images\nval: images\nnames:\n" + "".join(f"  {i}: {name}\n" for i,name in enumerate(TARGET_CLASSES))
+    yaml = "# DRAFT candidates only; build a reviewed snapshot before training.\npath: .\ntrain: REQUIRES_APPROVED_SNAPSHOT\nval: REQUIRES_FIXED_VALIDATION\nnames:\n" + "".join(f"  {i}: {name}\n" for i,name in enumerate(TARGET_CLASSES))
     (out/"data.yaml").write_text(yaml,encoding="utf-8")
-    stats["training_images_used"] = sum(1 for img in imgs if img.name not in unsafe_images and img.stem in label_by_stem)
+    stats["candidate_images"] = sum(1 for img in imgs if img.name not in unsafe_images and img.stem in label_by_stem)
+    stats["training_images_used"] = 0
+    stats["status"] = "NOT_READY_FOR_TRAINING"
     stats["images_excluded_for_review_or_polygon_errors"] = len(unsafe_images)
     stats["errors"] = issues
     out_manifest = {"source_root":str(source),"target_root":str(out),"source_classes":SOURCE_CLASSES,

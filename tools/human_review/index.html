@@ -128,7 +128,7 @@
     try { ReviewState.save(localStorage,state,state.reviewerIdentity); return true; }
     catch(error) { byId('loadMessage').textContent='Không lưu được localStorage: '+error.message; return false; }
   }
-  function markDirty() { if(currentId) { syncFormToState(); persist(); renderList(); renderTitle(); } }
+  function markDirty() { if(currentId) { syncFormToState(); const r=record(images.find(x=>imageId(x)===currentId)); r.qc_status="MANUAL_REVIEW"; r.reviewed_at=""; r.approval=null; persist(); renderList(); renderTitle(); } }
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function makeOptions(selected) {
     return '<option value="">Chưa rõ / chưa map</option>' + TARGETS.map((n,i)=>`<option value="${i}" ${String(selected)===String(i)?'selected':''}>${i} ${esc(n)}</option>`).join('');
@@ -165,7 +165,9 @@
   function renderOverlay(item) {
     const svg=byId('overlay');
     svg.setAttribute('viewBox','0 0 1 1');
-    svg.innerHTML=(item.instances||[]).filter(x=>x.points&&x.points.length>=3).map((instance,index)=>{
+    const ops=record(item).operations||[];
+    const preview=ops.length?ops.filter(op=>op.action!=='DELETE').flatMap(op=>op.polygon?[{points:op.polygon,source_class_id:op.target_class_id,source_class_name:TARGETS[op.target_class_id]}]:(op.source_instance_ids||[]).map(id=>({...((item.instances||[]).find(x=>String(x.source_instance_id??x.line)===id)||{}),source_class_id:op.target_class_id,source_class_name:TARGETS[op.target_class_id]}))):item.instances||[];
+    svg.innerHTML=preview.filter(x=>x.points&&x.points.length>=3).map((instance,index)=>{
       const color=CLASS_COLORS[Number(instance.source_class_id)%CLASS_COLORS.length];
       const points=instance.points.map(p=>`${p[0]},${p[1]}`).join(' ');
       const label=`src ${instance.source_class_id} ${instance.source_class_name} · target ${instance.target_class_id??'?' } ${instance.target_class_name||'chưa rõ'}`;
@@ -184,16 +186,21 @@
   }
   function renderInstances(item) {
     const r=record(item);
-    byId('instances').innerHTML=(item.instances||[]).map((ins,index)=>{
-      const m=r.instance_mappings[String(ins.line)]||{};
-      return `<div class="instance"><div><strong>Line ${ins.line} · source ID ${ins.source_class_id}: ${esc(ins.source_class_name)}</strong><br><small class="subtle">${ins.points.length} điểm polygon${ins.points.length<3?' · hình học cần kiểm tra':''}</small></div><label>Target class ID / tên<select data-instance="${index}">${makeOptions(m.target_class_id)}</select></label></div>`;
-    }).join('') || '<p class="subtle">Không đọc được instance nào — cần kiểm tra ảnh và nhãn gốc.</p>';
-    byId('instances').querySelectorAll('[data-instance]').forEach(select=>select.addEventListener('change',()=>{
-      const ins=item.instances[Number(select.dataset.instance)], mapping=r.instance_mappings[String(ins.line)]||{};
-      mapping.target_class_id=select.value===''?null:Number(select.value);
-      mapping.target_class_name=select.value===''?'':TARGETS[Number(select.value)];
-      r.instance_mappings[String(ins.line)]=mapping; markDirty();
-    }));
+    byId('instances').innerHTML=`<p>Source IDs: ${esc((item.instances||[]).map(x=>x.source_instance_id??x.line).join(', '))}</p>
+      <p>Record KEEP, MERGE, RELABEL, DELETE, ADD or REPAIR decisions below. MERGE consumes all selected source IDs into one target. ADD/REPAIR need normalized polygon coordinates from the annotation tool. Every source needs exactly one decision.</p>
+      <label><input type="checkbox" id="backgroundConfirmed" ${r.background_confirmed?'checked':''}> Confirmed background: no target objects</label>
+      <label>Instance decisions (JSON)<textarea id="operationsEditor" rows="16" spellcheck="false">${esc(JSON.stringify(r.operations||[],null,2))}</textarea></label>
+      <p>Example: {"action":"MERGE","source_instance_ids":["1","2"],"target_instance_id":"rider-1","target_class_id":5,"reason":"Person seated on this motorcycle"}</p>
+      <button id="applyOperations" type="button">Apply draft decisions and preview</button><p id="operationError"></p>`;
+    byId('applyOperations').addEventListener('click',()=>{
+      try {
+        const ops=JSON.parse(byId('operationsEditor').value);
+        if(!Array.isArray(ops))throw new Error('Expected an array');
+        r.operations=ops;r.schema_version=2;r.background_confirmed=byId('backgroundConfirmed').checked;
+        markDirty();renderOverlay(item);byId('operationError').textContent='Draft saved. Human approval and backend geometry validation are still required.';
+      } catch(e) {byId('operationError').textContent=e.message;}
+    });
+    byId('backgroundConfirmed').addEventListener('change',()=>{r.background_confirmed=byId('backgroundConfirmed').checked;markDirty();});
   }
   function syncFormToState() {
     const item=images.find(x=>imageId(x)===currentId); if(!item)return;

@@ -110,6 +110,7 @@ def _parse_instances(candidate: dict, parser, source_names: list[str]) -> None:
             candidate["issue_flags"].update(x for x in issue.split(";") if x)
         candidate["instances"].append({
             "line": line_number,
+            "source_instance_id": str(line_number),
             "source_class_id": class_id,
             "source_class_name": source_names[class_id],
             "points": [[float(x), float(y)] for x, y in points],
@@ -566,6 +567,9 @@ def build_queue(vietnamtraffic: Path, vietnam100: Path, report_dir: Path,
         item["review_image_path"] = f"../../data/review/assets/{asset_name}"
         item["batch_id"] = batch_id
         item["qc_status"] = "MANUAL_REVIEW"
+        item["source_image_sha256"] = sha256_file(Path(item["source_image_path"]))
+        item["source_label_sha256"] = sha256_file(Path(item["source_label_path"]))
+        item["operations"] = []
         item["reviewer"] = ""
         item["reviewed_at"] = ""
         item["image_completeness_checked"] = False
@@ -660,11 +664,11 @@ def build_queue(vietnamtraffic: Path, vietnam100: Path, report_dir: Path,
                "issue_type", "label_line", "source_class_id", "source_class_name",
                "action_note", "repair_status"])
     (out_dir / "review_queue.json").write_text(
-        json.dumps({"schema_version": 1, "target_classes": TARGET_CLASSES,
+        json.dumps({"schema_version": 2, "target_classes": TARGET_CLASSES,
                     "max_images": MAX_IMAGES, "batch_size": BATCH_SIZE,
                     "images": queue_rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     # A classic script tag can load this data under file:// where fetch() is blocked.
-    queue_json = json.dumps({"schema_version": 1, "target_classes": TARGET_CLASSES,
+    queue_json = json.dumps({"schema_version": 2, "target_classes": TARGET_CLASSES,
                              "max_images": MAX_IMAGES, "batch_size": BATCH_SIZE,
                              "images": queue_rows}, ensure_ascii=False, separators=(",", ":"))
     queue_json = queue_json.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")

@@ -22,11 +22,13 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from ultralytics import YOLO
+from robotaxi_data.classes import CLASSES, CLASS_ID
+from robotaxi_data.yolo_seg import Instance, mask_to_polygon, format_line
+from robotaxi_data.merge_riders import associate_riders
+from robotaxi_data.geometry import parse_polygon
 
 FOLDERS = tuple(f"nguoi_{number}" for number in range(1, 6))
-CLASS_NAMES = ("Car", "Bus", "Truck", "Other vehicle", "Motorcycle", "Motorcyclist",
-               "Bicycle", "Cyclist", "Pedestrian", "Sign", "Traffic light")
+CLASS_NAMES = CLASSES
 COCO_TO_TARGET = {2: 0, 5: 1, 7: 2, 3: 4, 1: 6, 0: 8, 11: 9, 9: 10}
 SUPPORTED_COCO = set(COCO_TO_TARGET)
 
@@ -48,47 +50,56 @@ def polygon_area(points: list[float]) -> float:
     return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(xy, xy[1:] + xy[:1]))) / 2
 
 
-def valid_line(line: str) -> tuple[bool, str]:
-    fields = line.split()
-    if len(fields) < 7 or (len(fields) - 1) % 2:
-        return False, "khong_du_toa_do_polygon"
-    try:
-        class_id = int(fields[0]); values = [float(item) for item in fields[1:]]
-    except ValueError:
-        return False, "khong_doc_duoc_so"
-    if class_id not in range(11) or not all(math.isfinite(item) and 0 <= item <= 1 for item in values):
-        return False, "class_hoac_toa_do_khong_hop_le"
-    if polygon_area(values) <= 1e-8:
-        return False, "polygon_suy_bien"
-    return True, ""
+def valid_line(line):
+    _, _, issue = parse_polygon(line)
+    return not issue, issue
 
 
-def contour_to_line(class_id: int, mask: np.ndarray) -> str | None:
-    contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if not contours:
+def contour_to_line(class_id, mask):
+    binary = (mask > .5).astype(np.uint8)
+    if not binary.any():
         return None
-    contour = max(contours, key=cv2.contourArea)
-    perimeter = cv2.arcLength(contour, True)
-    contour = cv2.approxPolyDP(contour, max(1.0, 0.002 * perimeter), True).reshape(-1, 2)
-    if len(contour) < 3:
-        return None
-    height, width = mask.shape
-    values = []
-    for x, y in contour:
-        values.extend((min(1.0, max(0.0, float(x) / width)), min(1.0, max(0.0, float(y) / height))))
-    line = f"{class_id} " + " ".join(f"{value:.6f}" for value in values)
-    return line if valid_line(line)[0] else None
+    height, width = binary.shape
+    poly = mask_to_polygon(binary)
+    line = format_line(class_id, poly, width, height)
+    if not valid_line(line)[0]:
+        raise ValueError(valid_line(line)[1])
+    return line
 
 
-def rider_pair(person_box: np.ndarray, vehicle_box: np.ndarray) -> bool:
-    """Conservative visible evidence that a detected person is riding a cycle."""
-    px1, py1, px2, py2 = person_box; vx1, vy1, vx2, vy2 = vehicle_box
-    ix1, iy1, ix2, iy2 = max(px1, vx1), max(py1, vy1), min(px2, vx2), min(py2, vy2)
-    overlap = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
-    person_area = max(1.0, (px2 - px1) * (py2 - py1))
-    # A rider normally overlaps the bike/motorcycle box; a merely nearby
-    # pedestrian does not.  This is intentionally stricter than proximity.
-    return overlap / person_area >= 0.12
+def convert_candidates(candidates):
+    """Create draft instances using exact source indices, multiple riders and mask evidence."""
+    if not candidates:
+        return [], [], []
+    height, width = candidates[0][0].shape
+    people = [i for i, c in enumerate(candidates) if c[1] == 0]
+    vehicles = [i for i, c in enumerate(candidates) if c[1] in (1, 3)]
+    polygons = [mask_to_polygon((c[0] > .5).astype(np.uint8)) for c in candidates]
+    assignments, uncertain = associate_riders([polygons[i] for i in people],
+        [Instance(COCO_TO_TARGET[candidates[i][1]], polygons[i]) for i in vehicles], width, height)
+    used_people, used_vehicles = set(), set()
+    lines, detected = [], []
+    for vi, rider_ids in assignments.items():
+        if not rider_ids:
+            continue
+        vehicle = vehicles[vi]
+        source_ids = [vehicle] + [people[i] for i in rider_ids]
+        merged = np.logical_or.reduce([candidates[i][0] > .5 for i in source_ids])
+        target = CLASS_ID['Motorcyclist'] if candidates[vehicle][1] == 3 else CLASS_ID['Cyclist']
+        lines.append(contour_to_line(target, merged))
+        used_vehicles.add(vehicle)
+        used_people.update(source_ids[1:])
+        detected.append({'lop_dich': target, 'lop_coco': int(candidates[vehicle][1]), 'source_instance_ids': source_ids, 'gop_nguoi_lai': True})
+    for i, c in enumerate(candidates):
+        if i in used_people or i in used_vehicles:
+            continue
+        target = COCO_TO_TARGET[c[1]]
+        line = contour_to_line(target, c[0])
+        if line:
+            lines.append(line)
+            detected.append({'lop_dich': target, 'lop_coco': int(c[1]), 'source_instance_ids': [i], 'gop_nguoi_lai': False})
+    flags = [{'person_index': people[i], 'status': 'MANUAL_REVIEW', 'reason': 'ambiguous_rider_association'} for i in uncertain]
+    return lines, detected, flags
 
 
 def read_provenance(path: Path) -> dict[tuple[str, str], dict[str, str]]:
@@ -106,10 +117,14 @@ def main() -> int:
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("data/review/team45_600_ai"))
     parser.add_argument("--weights", type=Path, default=Path("yolo11n-seg.pt"))
-    parser.add_argument("--imgsz", type=int, default=480)
+    parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--checkpoint-every", type=int, default=25)
+    parser.add_argument("--prelabel-permission-evidence", type=Path, required=True)
     args = parser.parse_args()
+    if args.imgsz != 640 or not args.weights.is_file() or not args.prelabel_permission_evidence.is_file():
+        parser.error("Requires imgsz=640, existing weights, and organiser prelabel permission evidence")
+    from ultralytics import YOLO
 
     source, out = args.source.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -119,6 +134,7 @@ def main() -> int:
     if checkpoint_path.exists():
         prior = {item["khoa"]: item for item in json.loads(checkpoint_path.read_text(encoding="utf-8"))["ban_ghi"]}
     provenance = read_provenance(source / "danh_sach.csv")
+    config_hash = hashlib.sha256(json.dumps({'weights':digest(args.weights),'imgsz':args.imgsz,'conf':args.conf,'pipeline_version':2},sort_keys=True).encode()).hexdigest()
     model = YOLO(str(args.weights))
     records: list[dict] = []
     for folder in FOLDERS:
@@ -131,7 +147,7 @@ def main() -> int:
             old = prior.get(key)
             label = label_out / f"{image.stem}.txt"
             copied = image_out / image.name
-            if old and label.exists() and copied.exists():
+            if old and old.get("config_hash") == config_hash and old.get("sha256_anh_nguon") == digest(image) and label.exists() and copied.exists() and old.get("label_sha256") == digest(label) and digest(copied) == digest(image):
                 records.append(old)
                 continue
             result = model.predict(str(image), imgsz=args.imgsz, conf=args.conf, device="cpu", verbose=False, retina_masks=True)[0]
@@ -147,38 +163,8 @@ def main() -> int:
                         dropped.append({"lop_coco": int(coco_id), "do_tin_cay": round(float(confidence), 4), "ly_do": "khong_thuoc_11_lop_dich"})
                         continue
                     candidates.append((mask, coco_id, confidence, box))
-                used_people: set[int] = set()
-                for candidate_index, (mask, coco_id, confidence, box) in enumerate(candidates):
-                    if coco_id not in (1, 3):
-                        continue
-                    paired = next((person_index for person_index, (_, person_coco, _, person_box) in enumerate(candidates)
-                                   if person_coco == 0 and person_index not in used_people and rider_pair(person_box, box)), None)
-                    if paired is None:
-                        continue
-                    merged = np.logical_or(mask > 0.5, candidates[paired][0] > 0.5)
-                    target = 5 if coco_id == 3 else 7
-                    line = contour_to_line(target, merged)
-                    if line:
-                        lines.append(line); used_people.add(paired)
-                        detected.append({"lop_coco": int(coco_id), "lop_dich": target, "do_tin_cay": round(float(confidence), 4), "gop_nguoi_lai": True})
-                    else:
-                        dropped.append({"lop_coco": int(coco_id), "do_tin_cay": round(float(confidence), 4), "ly_do": "mask_khong_tao_duoc_polygon_hop_le"})
-                for candidate_index, (mask, coco_id, confidence, _) in enumerate(candidates):
-                    if coco_id == 0 and candidate_index in used_people:
-                        continue
-                    if coco_id in (1, 3) and any(item.get("gop_nguoi_lai") and item["lop_coco"] == int(coco_id) for item in detected):
-                        # Vehicles are typically one instance each.  If several of
-                        # them appear, only suppress one that has matching evidence.
-                        already = sum(item.get("gop_nguoi_lai") and item["lop_coco"] == int(coco_id) for item in detected)
-                        same_before = sum(c[1] == coco_id for c in candidates[:candidate_index])
-                        if same_before < already:
-                            continue
-                    target = COCO_TO_TARGET[coco_id]
-                    line = contour_to_line(target, mask)
-                    if line:
-                        lines.append(line); detected.append({"lop_coco": int(coco_id), "lop_dich": target, "do_tin_cay": round(float(confidence), 4), "gop_nguoi_lai": False})
-                    else:
-                        dropped.append({"lop_coco": int(coco_id), "do_tin_cay": round(float(confidence), 4), "ly_do": "mask_khong_tao_duoc_polygon_hop_le"})
+                lines, detected, association_flags = convert_candidates(candidates)
+                dropped.extend(association_flags)
             invalid = [reason for line in lines for ok, reason in [valid_line(line)] if not ok]
             if invalid:
                 raise RuntimeError(f"Nhãn lỗi cho {key}: {invalid}")
@@ -193,7 +179,7 @@ def main() -> int:
                 review_flags.append("CAN_D_XAC_NHAN_QUY_UOC_NGUOI_LAI_BA_GAC_XICH_LO")
             if not lines:
                 review_flags.append("KHONG_CO_INSTANCE_DUOC_MODEL_PHAT_HIEN")
-            records.append({"khoa": key, "filename": image.name, "folder": folder, "group": image.name.split("__", 1)[0],
+            records.append({"pipeline_version": 2, "config_hash": config_hash, "label_sha256": digest(label), "khoa": key, "filename": image.name, "folder": folder, "group": image.name.split("__", 1)[0],
                             "source": metadata.get("nguon"), "tac_gia_giay_phep": metadata.get("giay_phep_tac_gia"),
                             "sha256_anh_nguon": digest(image), "duong_dan_nhan": str(label.relative_to(out)),
                             "trang_thai_annotation": "DRAFT_AI_PRELABEL_CAN_D_DUYET", "model": "YOLO11n-seg COCO", "phuong_phap": "AI_instance_segmentation_cuc_bo",
@@ -228,7 +214,7 @@ def main() -> int:
     summary = {"tao_luc": iso_now(), "nguon": str(source), "tong_anh": len(records), "model": {"ten": "YOLO11n-seg COCO", "weights": str(args.weights), "sha256": digest(args.weights), "kich_thuoc_byte": args.weights.stat().st_size, "nguon_tai": "https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt", "giay_phep": "CHUA_XAC_MINH_RIENG_CHO_TRONG_SO; khong tu suy dien giay phep", "imgsz": args.imgsz, "conf": args.conf, "thiet_bi": "CPU (PyTorch CUDA khong kha_dung)"},
                "polygon": sum(distribution.values()), "phan_bo_lop": {name: distribution[name] for name in CLASS_NAMES}, "loi_label": errors,
                "anh_co_polygon": sum(r["co_nhan"] for r in records), "anh_khong_polygon": sum(not r["co_nhan"] for r in records), "anh_can_D_duyet": len(records), "zip": zips,
-               "han_che": ["Model COCO khong phu day du taxonomy 11 lop; khong tu suy dien Other vehicle hoac bien bao khac stop sign.", "Chua co visual review/human approval; tat ca nhan la DRAFT.", "Chi gop nguoi-lai voi xe may/xe dap khi bounding box chong lap toi thieu 12% dien tich nguoi; cac truong hop khac can D kiem tra.", "Quy uoc nguoi lai ba gac/xich lo can D xac nhan."]}
+               "han_che": ["Model COCO khong phu day du taxonomy 11 lop; khong tu suy dien Other vehicle hoac bien bao khac stop sign.", "Chua co visual review/human approval; tat ca nhan la DRAFT.", "Mask and relative geometry provide draft rider associations only; all require human review.", "Quy uoc nguoi lai ba gac/xich lo can D xac nhan."]}
     (out / "tong_ket.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 1 if errors else 0

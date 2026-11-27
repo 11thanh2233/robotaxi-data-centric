@@ -1,2 +1,0 @@
-﻿duplicate_group,sha256,kept_image,kept_source,kept_split,excluded_exact_duplicate,excluded_source,excluded_split,image_path
-d0afe3b2dcd54ebe,sha256:d0afe3b2dcd54ebe6aa3a9a49fbee2204f8d1c75cf0399cad00c177c59ae8211,old.jpg,Vietnam Seg Review 100,train,same.jpg,Vietnam Traffic 5Classes v1,valid,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_near_duplicate_is_warning0\vt\valid\images\same.jpg

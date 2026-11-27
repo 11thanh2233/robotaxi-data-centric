@@ -10,6 +10,13 @@ before using the data; the "License" column below must be copied from that page,
 | COCO 2017 (instances) | https://cocodataset.org | Per-image terms; verify each source image's Flickr license and dataset terms before reporting use | 18,633 | `convert_coco.py` | COCO does not establish one blanket image license; crowd images skipped |
 | Cityscapes | https://www.cityscapes-dataset.com/license/ | Cityscapes Terms of Use and License Agreement, verified 2026-11-27 | 3,474 | external/prepared data | Non-commercial purposes only; do not redistribute the dataset or modified versions. Exclude from competition training unless intended use is confirmed permitted by the provider |
 | Team pool (`gan_nhan_tong`) | Per-image Wikimedia URLs in `gan_nhan_tong/danh_sach.csv`; Roboflow project URLs still missing | Mixed per-image licenses; retain attribution and satisfy each license | 0 | `convert_team_pool.py` | 600 images present, but currently no labels; not training data until reviewed and imported |
+| Vietnam Traffic 5Classes v1 | https://universe.roboflow.com/jose-89vn1/vietnam-traffic-5classes-xthnt/dataset/1 | Publisher declares CC BY 4.0, checked 2026-11-27; upstream image rights unresolved | 0 approved | `prepare_combined_11class_dataset.py` | 13,792 local images; possible Cityscapes content remains quarantined. Publisher declaration does not resolve upstream restrictions |
+| Vietnam Seg Review 100 | Original project URL missing; local manifest references Vietnam Traffic Vehicle Detection | Unverified upstream terms | 0 approved | `prepare_vietnam_seg_review_100.py` | 100 local images; outputs are candidates only, never automatic training approval |
+
+The team-pool row above describes the main-branch handoff inventory. The current
+local audit finds 600 DRAFT label files; none has final human approval. Detailed
+current counts and candidate hashes are in `data/review/final_audit/` and the
+single consolidated `report/individual/thanhquang_final_audit.md`.
 
 ## Class mapping
 

@@ -8,10 +8,13 @@ import hashlib
 import html
 import json
 import re
+import os
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import quote
+import numpy as np
+from robotaxi_data.yolo_seg import rasterize, area_at_640
 
 from prepare_vietnam_seg_review_100 import image_size, polygon_issues, segments_intersect
 
@@ -33,28 +36,16 @@ def read_names(path: Path) -> list[str]:
     raise ValueError(f"Could not read class names from {path}")
 
 
-def parse_polygon(line: str, nc: int):
-    fields = line.split()
-    if not fields:
-        return None, [], "empty_line"
-    try:
-        cls = int(fields[0])
-        xy = [float(x) for x in fields[1:]]
-    except ValueError:
-        return None, [], "non_numeric_label"
-    if not 0 <= cls < nc:
-        return cls, [], "class_id_out_of_range"
-    if len(xy) == 4:
-        return cls, [], "detection_box_not_polygon"
-    if len(xy) < 6 or len(xy) % 2:
-        return cls, [], "invalid_polygon_coordinate_count"
-    pts = list(zip(xy[::2], xy[1::2]))
-    problems = polygon_issues(pts)
-    return cls, pts, ";".join(problems)
+from robotaxi_data.geometry import parse_polygon
+
+
+def _hash_int(value):
+    # PowerShell cache exports 64 binary digits; newer caches use 16 hex digits.
+    return int(value, 2 if len(value) == 64 and set(value) <= {'0','1'} else 16)
 
 
 def _dhash_distance(a: str, b: str) -> int:
-    return (int(a, 16) ^ int(b, 16)).bit_count()
+    return (_hash_int(a) ^ _hash_int(b)).bit_count()
 
 
 def _sha256(path: Path) -> str:
@@ -141,7 +132,7 @@ def _contact_sheets(root: Path, dest: Path, groups: dict[str, list[dict]], max_p
             cards = []
             for row in chunk:
                 source_image = Path(row["absolute_image"])
-                img_url = source_image.as_uri()
+                img_url = quote(Path(os.path.relpath(source_image, pages_dir)).as_posix())
                 label_path = Path(row["absolute_label"])
                 shapes = []
                 try:
@@ -230,8 +221,7 @@ def audit_dataset(root: Path, report_dir: Path, decoded_hashes: Path | None = No
                         row_issues.extend(problem.split(";"));suspicious_boundary_images.add(str(image))
                         issues.append({"split":split,"image_name":image.name,"label_name":matching_labels[0].name,"line":line_no,"issue":problem})
                     if pts and not problem and width and height:
-                        area=abs(sum(x*pts[(i+1)%len(pts)][1]-pts[(i+1)%len(pts)][0]*y for i,(x,y) in enumerate(pts)))*width*height/2
-                        area*= (640/max(width,height))**2
+                        area=area_at_640(float(rasterize([np.array(pts)*(width,height)],width,height).sum()),width,height)
                         if area<64:
                             small_for_image+=1
                             small_masks.append({"source_split":split,"image_name":image.name,"label_name":matching_labels[0].name,"line":line_no,"source_id":cls,"source_class":names[cls],"area_at_640_px":round(area,3)})
@@ -273,7 +263,7 @@ def audit_dataset(root: Path, report_dir: Path, decoded_hashes: Path | None = No
     for row in all_rows:
         info=decoded_map.get(str(Path(row["absolute_image"]).resolve()))
         if not info: continue
-        value=int(info["dhash"],16)
+        value=_hash_int(info["dhash"])
         for dist,other in tree.query(value,4):
             if row["absolute_image"] != other and frozenset((row["absolute_image"],other)) not in exact_pair_keys:
                 near_pairs.append({"image_a":other,"image_b":row["absolute_image"],"hamming_distance":dist,"split_a":Path(other).parts[-3],"split_b":row["source_split"]})

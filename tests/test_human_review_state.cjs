@@ -9,7 +9,7 @@ function memoryStorage() {
 }
 function image() {
   return {source_dataset:'Demo',source_split:'train',image_name:'one.jpg',issue_flags:[],
-    instances:[{line:3,source_class_name:'Motorbike',source_class_id:3}]};
+    source_image_sha256:'a'.repeat(64),source_label_sha256:'b'.repeat(64),instances:[{line:3,source_class_name:'Motorbike',source_class_id:3,points:[[.1,.1],[.4,.1],[.4,.4]]}]};
 }
 
 test('opening and exporting untouched state never stamps a review time', () => {
@@ -21,7 +21,7 @@ test('opening and exporting untouched state never stamps a review time', () => {
   Review.save(storage,state,'Reviewer A');
   const reread=Review.load(storage,[item]);
   const payload=Review.exportPayload(reread,'2026-01-01T00:00:00.000Z');
-  assert.equal(payload.schema_version,1);
+  assert.equal(payload.schema_version,2);
   assert.equal(payload.items[id].reviewed_at,'');
   assert.equal(payload.items[id].reviewer,'');
 });
@@ -41,8 +41,8 @@ test('SAFE requires complete checks, notes, and an explicit valid instance mappi
   record.reviewer='Reviewer A';
   for (const check of Review.CHECKS) record[check]=true;
   record.review_notes='Reviewed image, masks, flags, and mapping.';
-  assert.throws(()=>Review.confirmStatus(item,record,'SAFE'),/unresolved_or_invalid_instance_mapping/);
-  record.instance_mappings['3']={target_class_id:4,target_class_name:'Motorcycle'};
+  assert.throws(()=>Review.confirmStatus(item,record,'SAFE'),/unresolved_source_instances/);
+  record.operations=[{action:'KEEP',source_instance_ids:['3'],target_instance_id:'t1',target_class_id:4,reason:'Synthetic review fixture'}];
   assert.equal(Review.safeGate(item,record).ok,true);
   Review.confirmStatus(item,record,'SAFE',()=> '2026-02-03T04:05:06.000Z');
   assert.equal(record.qc_status,'SAFE');

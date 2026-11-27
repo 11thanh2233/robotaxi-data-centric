@@ -44,11 +44,12 @@ def _load_qc(path: Path):
 
 
 def _attested_safe(row):
-    if row.get("qc_status", "").strip().upper() != "SAFE":
+    from robotaxi_data.review import load_review
+    try:
+        record = load_review(row.get('review_record') or '{}')
+        return record.get('schema_version') == 2 and record.get('qc_status') == 'SAFE'
+    except (ValueError, TypeError, AttributeError):
         return False
-    if not row.get("reviewer", "").strip() or not row.get("reviewed_at", "").strip():
-        return False
-    return True
 
 
 def build_vietnam100_qc(old_source: Path, old_processed: Path, report_dir: Path):
@@ -151,110 +152,9 @@ def _label_v100(label_path: Path):
     return rows
 
 
-def prepare_combined(vt_root: Path, old_source: Path, old_processed: Path, report_dir: Path, out: Path, make_zip=True):
-    vt_root,old_source,old_processed,report_dir,out=map(lambda p:p.resolve(),(vt_root,old_source,old_processed,report_dir,out))
-    vt_qc_path=report_dir/"vietnamtraffic_image_qc.csv"
-    old_qc_path=build_vietnam100_qc(old_source,old_processed,report_dir)
-    if not vt_qc_path.exists(): raise FileNotFoundError(f"run audit_vietnamtraffic.py first: {vt_qc_path}")
-    if not old_qc_path.exists():
-        raise FileNotFoundError(f"review manifest is required; generate {old_qc_path} and attest image-level completeness before combining")
-    vt_qc,old_qc=_load_qc(vt_qc_path),_load_qc(old_qc_path)
-    source_names=vt.read_names(vt_root/"data.yaml")
-    if source_names != ["Bicycle","Bus","Car","Motorbike","Person"]:
-        raise ValueError(f"source class order changed: {source_names}")
-    out_images,out_labels=out/"images",out/"labels"
-    out_images.mkdir(parents=True,exist_ok=True);out_labels.mkdir(parents=True,exist_ok=True)
-    for p in out_images.iterdir():
-        if p.is_file() and p.suffix.lower() in vt.EXTS: p.unlink()
-    for p in out_labels.glob("*.txt"): p.unlink()
-    outputs=[]; decisions=[]; class_counts=Counter(); source_class_counts=Counter(); source_image_counts=Counter(); excluded_test=0; errors=[]
-
-    # Vietnam source: only train and valid splits. Test is deliberately never looked up for copying.
-    names=source_names
-    source_target_counts=Counter()
-    for split in ("train","valid"):
-        for image in sorted(p for p in (vt_root/split/"images").glob("*") if p.is_file() and p.suffix.lower() in vt.EXTS):
-            q=vt_qc.get((split,image.name))
-            if q is None:
-                decisions.append({"source":"vietnamtraffic","source_split":split,"image_name":image.name,"decision":"EXCLUDE","reason":"missing QC row"});continue
-            if not _attested_safe(q):
-                if q.get("qc_status","").upper()=="EXCLUDE": decision="EXCLUDE"
-                else: decision="MANUAL_REVIEW"
-                decisions.append({"source":"vietnamtraffic","source_split":split,"image_name":image.name,"decision":decision,"reason":q.get("reason","")});continue
-            label=vt_root/split/"labels"/(image.stem+".txt")
-            try:
-                mapped=_convert_vt_label(label,q)
-                out_name="vt5__"+image.name
-                if (out_images/out_name).exists() or any(x["image_name"]==out_name for x in outputs): raise ValueError(f"output name collision: {out_name}")
-                shutil.copy2(image,out_images/out_name)
-                (out_labels/(Path(out_name).stem+".txt")).write_text("\n".join(mapped)+"\n",encoding="utf-8")
-                outputs.append({"source":"vietnamtraffic","source_split":split,"image_name":out_name,"source_image":str(image),"source_label":str(label),"qc_status":"SAFE","reviewer":q["reviewer"],"reviewed_at":q["reviewed_at"],"source_sha256":hashlib.sha256(image.read_bytes()).hexdigest()})
-                source_image_counts["vietnamtraffic"]+=1
-                for row in mapped:
-                    target_id=int(row.split()[0]);class_counts[target_id]+=1;source_target_counts[("vietnamtraffic",target_id)]+=1
-                for line in label.read_text(encoding="utf-8-sig").splitlines():
-                    if line.strip(): source_class_counts[names[int(line.split()[0])]]+=1
-            except Exception as exc:
-                errors.append({"source":"vietnamtraffic","image_name":image.name,"error":str(exc)})
-                decisions.append({"source":"vietnamtraffic","source_split":split,"image_name":image.name,"decision":"EXCLUDE","reason":str(exc)})
-    # Record every source test image as excluded without reading/copying its annotation into output.
-    for image in sorted(p for p in (vt_root/"test"/"images").glob("*") if p.is_file() and p.suffix.lower() in vt.EXTS):
-        excluded_test+=1
-        decisions.append({"source":"vietnamtraffic","source_split":"test","image_name":image.name,"decision":"EXCLUDE","reason":"held-out source test split"})
-
-    # Legacy candidate source: retain all phase-1 outputs; include only signed SAFE QC rows.
-    old_image_dir=old_processed/"images"
-    for (old_split,image_name),q in sorted(old_qc.items()):
-        image=old_image_dir/image_name
-        if not _attested_safe(q):
-            decision=q.get("qc_status","MANUAL_REVIEW").upper()
-            decisions.append({"source":"vietnam100","source_split":old_split,"image_name":image_name,"decision":decision if decision in {"EXCLUDE","MANUAL_REVIEW"} else "MANUAL_REVIEW","reason":q.get("reason","missing signed QC row")});continue
-        if not image.exists():
-            decisions.append({"source":"vietnam100","source_split":old_split,"image_name":image_name,"decision":"EXCLUDE","reason":"human SAFE row has no phase-1 processed candidate; regenerate through reviewed conversion"});continue
-        label=old_processed/"labels"/(image.stem+".txt")
-        try:
-            mapped=_label_v100(label)
-            out_name="v100__"+image.name
-            if (out_images/out_name).exists() or any(x["image_name"]==out_name for x in outputs): raise ValueError(f"output name collision: {out_name}")
-            shutil.copy2(image,out_images/out_name)
-            (out_labels/(Path(out_name).stem+".txt")).write_text("\n".join(mapped)+"\n",encoding="utf-8")
-            outputs.append({"source":"vietnam100","source_split":old_split,"image_name":out_name,"source_image":str(image),"source_label":str(label),"qc_status":"SAFE","reviewer":q["reviewer"],"reviewed_at":q["reviewed_at"],"source_sha256":hashlib.sha256(image.read_bytes()).hexdigest()})
-            source_image_counts["vietnam100"]+=1
-            for row in mapped:
-                target_id=int(row.split()[0]);class_counts[target_id]+=1;source_target_counts[("vietnam100",target_id)]+=1
-        except Exception as exc:
-            errors.append({"source":"vietnam100","image_name":image.name,"error":str(exc)})
-            decisions.append({"source":"vietnam100","source_split":q.get("source_split",""),"image_name":image.name,"decision":"EXCLUDE","reason":str(exc)})
-
-    # Output contract and distributions.
-    (out/"data.yaml").write_text(_yaml_text(),encoding="utf-8")
-    manifest_fields=["source","source_split","image_name","source_image","source_label","qc_status","reviewer","reviewed_at","source_sha256"]
-    with (out/"manifest.csv").open("w",encoding="utf-8-sig",newline="") as f:
-        w=csv.DictWriter(f,fieldnames=manifest_fields);w.writeheader();w.writerows(outputs)
-    class_dist=[{"target_id":i,"target_class":name,"instances":class_counts[i]} for i,name in enumerate(TARGETS)]
-    _write=vt._write_csv
-    _write(out/"class_distribution.csv",class_dist)
-    _write(out/"source_distribution.csv",[{"source":name,"safe_images":source_image_counts[name],**{TARGETS[i]:source_target_counts[(name,i)] for i in range(11)}} for name in ("vietnamtraffic","vietnam100")])
-    audit={"source_images_safe":dict(source_image_counts),"source_test_images_excluded":excluded_test,"safe_images":len(outputs),"class_instances":{TARGETS[i]:class_counts[i] for i in range(11)},
-           "qc_decision_counts":dict(Counter(r["decision"] for r in decisions)),"mapping_errors":len(errors),"not_ready_reasons":[],"output_path":str(out),"zip_path":None}
-    missing=[name for i,name in enumerate(TARGETS) if class_counts[i]==0]
-    if not outputs: audit["not_ready_reasons"].append("No image has signed human SAFE QC; the image completeness and ambiguity reviews remain pending.")
-    if missing: audit["not_ready_reasons"].append("Missing target classes: "+", ".join(missing))
-    if errors: audit["not_ready_reasons"].append(f"{len(errors)} source image(s) failed conversion validation.")
-    audit["training_status"]="NOT_READY_FOR_TRAINING" if audit["not_ready_reasons"] else "READY_FOR_DATA_REVIEW"
-    (out/"manifest_qc.json").write_text(json.dumps(audit,indent=2,ensure_ascii=False),encoding="utf-8")
-    _write_target_chart(class_counts,out/"class_distribution.svg")
-    if make_zip and outputs and not errors and not audit["not_ready_reasons"]:
-        zip_path=out.with_suffix(".zip")
-        with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
-            for p in sorted(out.rglob("*")):
-                if p.is_file() and p.name!="manifest_qc.json" and p.suffix.lower() in {".jpg",".jpeg",".png",".bmp",".webp",".txt"} or (p.is_file() and p.name=="data.yaml"):
-                    z.write(p,p.relative_to(out).as_posix())
-        audit["zip_path"]=str(zip_path)
-        (out/"manifest_qc.json").write_text(json.dumps(audit,indent=2,ensure_ascii=False),encoding="utf-8")
-    _write(report_dir/"combined_image_decisions.csv",decisions)
-    _write(report_dir/"combined_source_class_distribution.csv",[{"source_class":k,"instances":v} for k,v in source_class_counts.items()])
-    return audit,outputs,decisions
+def prepare_combined(vt_root, old_source, old_processed, report_dir, out, make_zip=True):
+    from robotaxi_data.snapshot import build_snapshot
+    return build_snapshot(vt_root, old_source, old_processed, report_dir, out, make_zip)
 
 
 def main():

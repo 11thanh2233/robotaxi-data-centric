@@ -38,30 +38,13 @@ def segments_intersect(a, b, c, d) -> bool:
     return (o1 > 0) != (o2 > 0) and (o3 > 0) != (o4 > 0)
 
 
-def polygon_issues(points: list[list[float]]) -> tuple[list[str], float]:
-    """Validate normalized polygon topology and return its normalized area."""
-    issues: list[str] = []
-    if len(points) < 3:
-        return ["fewer_than_3_points"], 0.0
-    try:
-        pts = [(float(p[0]), float(p[1])) for p in points]
-    except (TypeError, ValueError, IndexError):
-        return ["invalid_coordinate_structure"], 0.0
-    if any(not math.isfinite(v) for p in pts for v in p): issues.append("non_finite_coordinate")
-    if any(v < 0 or v > 1 for p in pts for v in p): issues.append("coordinate_out_of_range")
-    if len(set(pts)) < 3: issues.append("fewer_than_3_unique_points")
-    area2 = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]))
-    area = abs(area2) / 2
-    if area == 0: issues.append("zero_area")
-    # Adjacent edges share endpoints and must not be compared.
-    n = len(pts)
-    for i in range(n):
-        for j in range(i + 1, n):
-            if j == i + 1 or (i == 0 and j == n - 1): continue
-            if segments_intersect(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n]):
-                issues.append("self_intersection")
-                return sorted(set(issues)), area
-    return sorted(set(issues)), area
+def polygon_issues(points):
+    from robotaxi_data.geometry import polygon_issues as validate
+    from robotaxi_data.yolo_seg import polygon_area
+    import numpy as np
+    issues = validate(points)
+    area = polygon_area(np.asarray(points)) if not any(x in issues for x in ('invalid_coordinate_structure', 'non_finite_coordinate', 'fewer_than_3_points')) else 0.0
+    return issues, area
 
 
 def sha256(path: Path) -> str:

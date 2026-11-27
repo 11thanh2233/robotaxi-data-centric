@@ -34,8 +34,10 @@ def read_labels(path: str | Path, width: int, height: int) -> list[Instance]:
 
 
 def format_line(cls: int, poly: np.ndarray, width: int, height: int) -> str:
-    xy = np.clip(np.asarray(poly, dtype=np.float64) / (width, height), 0.0, 1.0)
-    return f"{cls} " + " ".join(f"{c:.6f}" for c in xy.reshape(-1))
+    xy = np.asarray(poly, dtype=np.float64) / (width, height)
+    if not np.isfinite(xy).all() or (xy < 0).any() or (xy > 1).any():
+        raise ValueError("polygon coordinates must be finite and within the image")
+    return f"{cls} " + " ".join(f"{c:.10f}" for c in xy.reshape(-1))
 
 
 def write_labels(path: str | Path, instances: list[Instance], width: int, height: int) -> None:
@@ -74,17 +76,35 @@ def join_polygons(polys: list[np.ndarray]) -> np.ndarray:
     if not parts:
         return np.zeros((0, 2))
     parts.sort(key=polygon_area, reverse=True)
+    starts = np.concatenate(parts)
+    ends = np.concatenate([np.roll(p, -1, axis=0) for p in parts])
+    def cross(a, b):
+        return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+    def visible(a, b):
+        o1, o2 = cross(b-a, starts-a), cross(b-a, ends-a)
+        o3, o4 = cross(ends-starts, a-starts), cross(ends-starts, b-starts)
+        proper = (o1*o2 < -1e-12) & (o3*o4 < -1e-12)
+        def on(p, q, r, orient):
+            return (np.abs(orient) < 1e-12) & np.all((q >= np.minimum(p,r)) & (q <= np.maximum(p,r)),axis=-1)
+        touching = on(a,starts,b,o1) | on(a,ends,b,o2) | on(starts,a,ends,o3) | on(starts,b,ends,o4)
+        shared = np.all(starts==a,axis=1) | np.all(ends==a,axis=1) | np.all(starts==b,axis=1) | np.all(ends==b,axis=1)
+        return not np.any(proper | (touching & ~shared))
     path = parts[0]
     for part in parts[1:]:
         d = np.linalg.norm(path[:, None, :] - part[None, :, :], axis=2)
-        k, j = np.unravel_index(int(np.argmin(d)), d.shape)
+        for candidate in np.argsort(d, axis=None):
+            k, j = np.unravel_index(int(candidate), d.shape)
+            if visible(path[k], part[j]):
+                break
+        else:
+            raise ValueError("no non-crossing bridge; manual repair required")
         loop = np.concatenate([part[j:], part[: j + 1]])  # start and end at part[j]
         path = np.concatenate([path[: k + 1], loop, path[k:]])
     return path
 
 
-def mask_to_polygon(mask: np.ndarray, min_part_px: float = 4.0, epsilon_px: float = 0.25) -> np.ndarray:
-    """Outer contours of a binary mask as ONE polygon (parts joined). Holes are dropped (YOLO-seg has none).
+def mask_to_polygon(mask: np.ndarray, min_part_px: float = 0.0, epsilon_px: float = 0.0) -> np.ndarray:
+    """Visible contours as ONE retraced polygon, retaining components and holes.
 
     Contours are traced on the mask upsampled 2x and divided by 2, so the polygon follows pixel EDGES:
     ``rasterize(mask_to_polygon(m))`` gives back ``m`` (IoU 1.0 at epsilon 0). Tracing at 1x follows pixel
@@ -92,7 +112,7 @@ def mask_to_polygon(mask: np.ndarray, min_part_px: float = 4.0, epsilon_px: floa
     """
     m = mask.astype(np.uint8)
     up = cv2.resize(m, (2 * m.shape[1], 2 * m.shape[0]), interpolation=cv2.INTER_NEAREST)
-    contours, _ = cv2.findContours(up, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    contours, _ = cv2.findContours(up, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     parts = []
     for c in contours:
         if cv2.contourArea(c) < 4 * min_part_px:
@@ -102,4 +122,15 @@ def mask_to_polygon(mask: np.ndarray, min_part_px: float = 4.0, epsilon_px: floa
         c = c.reshape(-1, 2).astype(np.float64) / 2.0
         if len(c) >= 3:
             parts.append(c)
-    return join_polygons(parts)
+    result = join_polygons(parts)
+    # Keep half-pixel contour edges on the same side of pycocotools' rounding
+    # boundary after decimal normalization and re-scaling. Verify every pixel.
+    if result.size:
+        result += 0.0001
+    if result.size:
+        back = rasterize([result], m.shape[1], m.shape[0])
+        if np.any(back != (m > 0)):
+            raise ValueError("mask export changes visible pixels; requires manual polygon repair")
+    elif m.any():
+        raise ValueError("mask export lost all visible pixels")
+    return result

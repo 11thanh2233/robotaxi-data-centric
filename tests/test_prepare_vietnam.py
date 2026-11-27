@@ -59,7 +59,8 @@ def test_audit_missing_label_duplicate_and_output_structure(tmp_path):
     stats = prepare.audit_and_prepare(source, out, report)
     assert stats["images"] == 3
     assert stats["manual_review_instances"] == 1
-    assert stats["training_images_used"] == 1  # a.jpg is held out due to unresolved motorcycle
+    assert stats["candidate_images"] == 1  # a.jpg is held out due to unresolved motorcycle
+    assert stats["training_images_used"] == 0  # No human approval has been supplied.
     assert stats["exact_duplicate_groups"] == [["a.jpg", "b.jpg", "missing.jpg"]]
     assert (report / "vietnam100_manual_review.csv").exists()
     assert (out / "images" / "b.jpg").exists()

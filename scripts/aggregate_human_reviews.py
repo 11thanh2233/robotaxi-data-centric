@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from robotaxi_data.review import safe_gate as instance_safe_gate, apply_operations
 
 TARGET_CLASSES = [
     "Car", "Bus", "Truck", "Other vehicle", "Motorcycle", "Motorcyclist",
@@ -84,6 +85,9 @@ def _clean_record(raw: dict[str, Any], image_id: str, source_file: str) -> dict[
         }
     status = str(raw.get("qc_status") or "MANUAL_REVIEW").strip().upper()
     return {
+        "schema_version": raw.get("schema_version", 1),
+        "operations": raw.get("operations"),
+        "background_confirmed": raw.get("background_confirmed", False),
         "image_id": image_id,
         "image_name": raw.get("image_name", ""),
         "source_dataset": raw.get("source_dataset", ""),
@@ -107,7 +111,7 @@ def load_export(path: Path) -> list[dict[str, Any]]:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot read export {path}: {exc}") from exc
-    if not isinstance(data, dict) or data.get("schema_version") != 1:
+    if not isinstance(data, dict) or data.get("schema_version") not in (1, 2):
         raise ValueError(f"export {path}: expected object with schema_version=1")
     if not isinstance(data.get("items"), dict):
         raise ValueError(f"export {path}: schema-v1 items must be an object")
@@ -122,7 +126,7 @@ def load_export(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"export {path}: item {key!r} has missing image identity fields") from exc
         if field_id != image_id:
             raise ValueError(f"export {path}: key does not match identity fields for {key!r}")
-        result.append(_clean_record(value, image_id, str(path)))
+        result.append(_clean_record({**value, "schema_version": data["schema_version"]}, image_id, str(path)))
     return result
 
 
@@ -154,6 +158,12 @@ def mapping_issues(record: dict[str, Any], queue_image: dict[str, Any] | None) -
     image_id = record["image_id"]
     if queue_image is None:
         return [{"image_id": image_id, "instance_line": "", "source_class": "", "issue": "image_not_in_queue"}]
+    if record.get("schema_version") == 2:
+        try:
+            apply_operations(queue_image, record["_raw"])
+            return []
+        except (ValueError, KeyError, TypeError, IndexError) as exc:
+            return [{"image_id": image_id, "instance_line": "", "source_class": "", "issue": str(exc)}]
     instances = queue_image.get("instances", [])
     if not isinstance(instances, list) or not instances:
         return [{"image_id": image_id, "instance_line": "", "source_class": "", "issue": "no_instances_in_queue"}]
@@ -181,6 +191,9 @@ def mapping_issues(record: dict[str, Any], queue_image: dict[str, Any] | None) -
 
 def safe_gate(record: dict[str, Any], queue_image: dict[str, Any] | None, conflict: bool = False) -> tuple[bool, list[str]]:
     reasons: list[str] = []
+    if queue_image is not None:
+        _, modern_reasons = instance_safe_gate(queue_image, record["_raw"])
+        reasons.extend(modern_reasons)
     if not record["reviewer"]:
         reasons.append("missing_reviewer_identity")
     if not record["reviewed_timestamp_valid"]:
@@ -208,7 +221,7 @@ def safe_gate(record: dict[str, Any], queue_image: dict[str, Any] | None, confli
 def _record_signature(record: dict[str, Any]) -> tuple[Any, ...]:
     return (record["qc_status"], record["reviewer"], record["review_notes"].strip(),
             tuple(sorted((k, v["target_class_id"], v["target_class_name"]) for k, v in record["instance_mappings"].items())),
-            tuple(record[f] for f in CHECK_FIELDS))
+            tuple(record[f] for f in CHECK_FIELDS), json.dumps(record.get("operations"), sort_keys=True), record.get("background_confirmed"))
 
 
 def detect_conflicts(records: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -235,6 +248,8 @@ def detect_conflicts(records: list[dict[str, Any]]) -> dict[str, list[dict[str, 
                 by_line[line].add((mapping["target_class_id"], mapping["target_class_name"]))
         if any(len(values) > 1 for values in by_line.values()):
             reasons.add("instance_mapping_disagreement")
+        if len({json.dumps(r.get("operations"), sort_keys=True) for r in reviews}) > 1:
+            reasons.add("instance_operation_disagreement")
         if reasons:
             result[image_id] = [{"reason": reason, "record": review} for reason in sorted(reasons) for review in reviews]
     return result
@@ -356,6 +371,9 @@ def aggregate(queue_path: Path, exports_dir: Path, out_dir: Path) -> dict[str, A
             accepted_safe.append({"image_id": image_id, "source_dataset": qimg["source_dataset"],
                                   "source_split": qimg["source_split"], "image_name": qimg["image_name"],
                                   "target_mappings": chosen_mapping, "reviewers": sorted({r["reviewer"] for r in human_reviews})})
+            if human_reviews[0].get("schema_version") == 2:
+                _, edits = apply_operations(qimg, human_reviews[0]["_raw"])
+                chosen_mapping = {op["target_instance_id"]: {"target_class_id": op["target_class_id"], "target_class_name": TARGET_CLASSES[op["target_class_id"]]} for op in edits if op["action"] != "DELETE"}
             for mapping in chosen_mapping.values():
                 if mapping["target_class_id"] is not None:
                     instance_counts[TARGET_CLASSES[mapping["target_class_id"]]] += 1
@@ -377,7 +395,7 @@ def aggregate(queue_path: Path, exports_dir: Path, out_dir: Path) -> dict[str, A
                 "qc_status": r["qc_status"], "review_notes": r["review_notes"],
                 "issue_flags": r["issue_flags"],
                 **{field: r[field] for field in CHECK_FIELDS},
-                "instance_mappings": r["instance_mappings"], "source_file": r["source_file"],
+                "instance_mappings": r["instance_mappings"], "operations": r.get("operations"), "review_record": r["_raw"], "source_file": r["source_file"],
             } for r in reviews],
             "conflict": conflict, "safe_gate_passed": valid_safe,
             "safe_gate_reasons": [reason for r in human_reviews for ok, rs in [safe_gate(r, qimg, conflict)] if not ok for reason in rs],

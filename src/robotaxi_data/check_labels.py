@@ -15,26 +15,48 @@ import numpy as np
 from PIL import Image
 
 from .classes import CLASSES, MIN_GT_AREA_PX, NC
-from .yolo_seg import area_at_640, polygon_area
+from .yolo_seg import area_at_640, rasterize
+from .geometry import parse_polygon
 
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 TOL = 1e-3
 
 
 def check_dir(root: Path) -> tuple[list[str], Counter, int]:
-    images = {p.stem: p for p in (root / "images").rglob("*") if p.suffix.lower() in IMG_EXTS}
     errors, counts, small = [], Counter(), 0
+    images = {}
+    for p in (root / "images").rglob("*"):
+        if p.suffix.lower() in IMG_EXTS:
+            key = p.relative_to(root / "images").with_suffix("").as_posix()
+            if key in images:
+                errors.append(f"duplicate image basename: {key}")
+            images[key] = p
+    if not images:
+        errors.append("dataset has no images")
+    for key in images:
+        if not (root / "labels" / (key + ".txt")).is_file():
+            errors.append(f"missing label: {key}")
     for lab in sorted((root / "labels").rglob("*.txt")):
-        img = images.get(lab.stem)
+        img = images.get(lab.relative_to(root / "labels").with_suffix("").as_posix())
         if img is None:
             errors.append(f"{lab}: no image with the same name")
             continue
-        w, h = Image.open(img).size
+        try:
+            with Image.open(img) as im:
+                w, h = im.size
+                im.verify()
+        except Exception as exc:
+            errors.append(f"{img}: invalid image: {exc}")
+            continue
         for n, line in enumerate(lab.read_text(encoding="utf-8").splitlines(), 1):
             v = line.split()
             if not v:
                 continue
             where = f"{lab}:{n}"
+            cls, points, issue = parse_polygon(line)
+            if issue:
+                errors.append(f"{where}: {issue}")
+                continue
             try:
                 cls, xy = int(v[0]), np.asarray(v[1:], dtype=np.float64)
             except ValueError:
@@ -48,7 +70,7 @@ def check_dir(root: Path) -> tuple[list[str], Counter, int]:
             if xy.min() < -TOL or xy.max() > 1 + TOL:
                 errors.append(f"{where}: coordinate outside [0, 1]")
             counts[cls] += 1
-            if area_at_640(polygon_area(xy.reshape(-1, 2) * (w, h)), w, h) < MIN_GT_AREA_PX:
+            if area_at_640(float(rasterize([xy.reshape(-1, 2) * (w, h)], w, h).sum()), w, h) < MIN_GT_AREA_PX:
                 small += 1
     return errors, counts, small
 

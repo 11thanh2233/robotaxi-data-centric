@@ -87,18 +87,15 @@ def test_signed_safe_only_and_test_split_excluded(tmp_path):
     out=tmp_path/"combined"
     result,rows,decisions=prepare.prepare_combined(vt,old_raw,old_processed,reports,out,make_zip=True)
     names={r["image_name"] for r in rows}
-    assert names=={"vt5__car.jpg","vt5__biker.jpg","v100__old.jpg"}
-    assert not any("holdout" in r["image_name"] for r in rows)
-    assert (out/"images"/"vt5__car.jpg").exists()
-    assert (out/"labels"/"vt5__biker.txt").read_text().splitlines()[0].startswith("6 ")
-    assert (out/"labels"/"vt5__biker.txt").read_text().splitlines()[1].startswith("8 ")
-    assert (out/"labels"/"v100__old.txt").read_text().startswith("0 ")
-    assert result["source_test_images_excluded"]==1
-    assert result["safe_images"]==3
-    assert result["training_status"]=="NOT_READY_FOR_TRAINING"
+    # v1 rows have neither instance operations nor source hashes/approval evidence.
+    assert names == set()
+    assert not list((out / "images").rglob("*.jpg"))
+    assert result["source_test_images_excluded"] == 1
+    assert result["safe_images"] == 0
+    assert result["training_status"] == "NOT_READY_FOR_TRAINING"
     assert "10: Traffic light" in (out/"data.yaml").read_text()
     assert result["zip_path"] is None
-    assert any(r["decision"]=="MANUAL_REVIEW" and r["image_name"]=="unreviewed.jpg" for r in decisions)
+    assert any("legacy QC" in r.get("reason", "") for r in decisions)
 
 
 def test_generated_legacy_qc_is_not_safe_by_default(tmp_path):

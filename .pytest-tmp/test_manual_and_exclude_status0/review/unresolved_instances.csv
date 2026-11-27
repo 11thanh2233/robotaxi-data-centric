@@ -1,3 +1,0 @@
-﻿image_id,instance_line,source_class,issue,reviewer,source_file
-Dataset|train|m.jpg,1,Car,unmapped_instance,R,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_manual_and_exclude_status0\exports\a.json
-Dataset|train|x.jpg,1,Car,unmapped_instance,R,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_manual_and_exclude_status0\exports\a.json

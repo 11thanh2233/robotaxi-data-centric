@@ -1,75 +1,74 @@
-#!/usr/bin/env python3
-"""Khôi phục polygon tự cắt bằng raster hoá có kiểm soát, không động raw data."""
+﻿"""Recover self-intersections as new DRAFT candidates without convex hulls."""
 from __future__ import annotations
-
-import csv
+import argparse
 import json
 import shutil
 import zipfile
 from pathlib import Path
-
-import cv2
 import numpy as np
-
-from qa_team45_600_ai import validate_line
-
-SOURCE = Path("data/review/team45_600_ai/xuat_yolo_seg_nhap")
-TARGET = Path("data/review/team45_600_ai/xuat_yolo_seg_nhap_v2")
-ROOT = Path("data/review/team45_600_ai")
-FOLDERS = tuple(f"nguoi_{i}" for i in range(1, 6))
-SCALE = 10000
+from PIL import Image
+from robotaxi_data.geometry import parse_polygon
+from robotaxi_data.yolo_seg import rasterize, mask_to_polygon, format_line
+from robotaxi_data.review import sha256
 
 
-def repair(class_id: int, line: str) -> list[str]:
-    values = [float(value) for value in line.split()[1:]]
-    points = np.array(list(zip(values[::2], values[1::2])), dtype=np.float32)
-    canvas = np.zeros((SCALE + 1, SCALE + 1), dtype=np.uint8)
-    cv2.fillPoly(canvas, [np.round(points * SCALE).astype(np.int32)], 255)
-    contours, _ = cv2.findContours(canvas, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    lines = []
-    for contour in contours:
-        epsilon = max(1.0, .001 * cv2.arcLength(contour, True))
-        contour = cv2.approxPolyDP(contour, epsilon, True)
-        # Contours reconstructed from a self-crossing source ring can retain a
-        # crossing after simplification.  The convex hull is a deterministic
-        # geometric repair: it removes only invalid edge ordering and never
-        # introduces coordinates outside the original pixel extent.
-        contour = cv2.convexHull(contour).reshape(-1, 2)
-        if len(contour) < 3: continue
-        values_out = [coord / SCALE for point in contour for coord in point]
-        candidate = f"{class_id} " + " ".join(f"{value:.6f}" for value in values_out)
-        _, issue = validate_line(candidate)
-        if issue: raise ValueError(f"khong_khoi_phuc_duoc:{issue}")
-        lines.append(candidate)
-    if not lines: raise ValueError("khong_tao_duoc_contour_hop_le")
-    return lines
+def repair(class_id, line, width=640, height=640):
+    points = np.asarray(list(map(float, line.split()[1:]))).reshape(-1, 2) * (width, height)
+    before = rasterize([points], width, height)
+    candidate = format_line(class_id, mask_to_polygon(before), width, height)
+    _, pts, issue = parse_polygon(candidate)
+    if issue:
+        raise ValueError(issue)
+    after = rasterize([np.asarray(pts) * (width, height)], width, height)
+    if np.any(before != after):
+        raise ValueError('repair changes rasterized visible pixels')
+    return [candidate]
 
 
-def main() -> int:
-    if TARGET.exists(): shutil.rmtree(TARGET)
-    shutil.copytree(SOURCE, TARGET)
-    changes = []
-    for label in sorted(TARGET.glob("*/labels/*.txt")):
-        old_lines = label.read_text(encoding="utf-8").splitlines()
-        new_lines = []
-        for number, line in enumerate(old_lines, 1):
-            class_id, issue = validate_line(line)
-            if issue != "polygon_tu_cat": new_lines.append(line); continue
-            original_class = int(line.split()[0])
-            repaired = repair(original_class, line)
-            changes.append({"file": str(label.relative_to(TARGET)), "dong_cu": number, "gia_tri_cu": line, "gia_tri_moi": repaired, "ly_do": "polygon_tu_cat; raster_hoa_va_trich_xuat_lai_contour_de_khoi_phuc_hinh_hoc"})
-            new_lines.extend(repaired)
-        label.write_text("\n".join(new_lines) + ("\n" if new_lines else ""), encoding="utf-8")
-    for folder in FOLDERS:
-        archive = ROOT / f"{folder}_done_DRAFT_v2.zip"
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for item in sorted((TARGET / folder).rglob("*")):
-                if item.is_file(): zf.write(item, item.relative_to(TARGET / folder))
-    with (ROOT / "audit_trail_v2.json").open("w", encoding="utf-8") as stream: json.dump({"so_sua": len(changes), "sua_doi": changes}, stream, ensure_ascii=False, indent=2); stream.write("\n")
-    with (ROOT / "audit_trail_v2.csv").open("w", encoding="utf-8-sig", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=["file", "dong_cu", "gia_tri_cu", "gia_tri_moi", "ly_do"]); writer.writeheader(); writer.writerows(changes)
-    print(json.dumps({"so_sua": len(changes), "xuat": str(TARGET)}, ensure_ascii=False))
-    return 0
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--source', type=Path, default=Path('data/review/team45_600_ai/xuat_yolo_seg_nhap'))
+    ap.add_argument('--out', type=Path, default=Path('data/review/team45_600_candidate'))
+    args = ap.parse_args(argv)
+    source, out = args.source.resolve(), args.out.resolve()
+    if source == out or source in out.parents or out in source.parents or out.exists():
+        ap.error('output must be a new directory separate from the original drafts')
+    shutil.copytree(source, out)
+    changes, failures = [], []
+    for label in sorted(out.glob('*/labels/*.txt')):
+        image = next((out / label.relative_to(out).parts[0] / 'images').glob(label.stem + '.*'))
+        with Image.open(image) as im:
+            w, h = im.size
+        lines = label.read_text(encoding='utf-8').splitlines()
+        result = []
+        for number, line in enumerate(lines, 1):
+            cls, _, issue = parse_polygon(line)
+            if 'self_intersection' not in issue:
+                result.append(line)
+                continue
+            try:
+                replacement = repair(cls, line, w, h)
+                result.extend(replacement)
+                changes.append({'file':label.relative_to(out).as_posix(), 'source_instance_id':str(number),
+                    'before':line, 'after':replacement, 'reason':'raster_equivalent_self_intersection_repair',
+                    'changed_pixels':0, 'status':'DRAFT_REQUIRES_VISUAL_AND_HUMAN_REVIEW'})
+            except ValueError as exc:
+                result.append(line)
+                failures.append({'file':label.relative_to(out).as_posix(), 'line':number, 'reason':str(exc)})
+        label.write_text('\n'.join(result) + ('\n' if result else ''), encoding='utf-8')
+    manifest = []
+    for worker in sorted(out.glob('nguoi_*')):
+        if not worker.is_dir(): continue
+        archive = out / (worker.name + '_CANDIDATE_DRAFT.zip')
+        with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
+            for p in sorted(worker.rglob('*')):
+                if p.is_file():
+                    z.write(p,p.relative_to(worker))
+                    manifest.append({'path':p.relative_to(out).as_posix(),'sha256':sha256(p)})
+    payload={'source':str(source),'status':'DRAFT','changes':changes,'failures':failures,'manifest':manifest}
+    (out/'candidate_audit.json').write_text(json.dumps(payload,indent=2),encoding='utf-8')
+    print(json.dumps({'changed':len(changes),'failures':len(failures),'out':str(out)}))
+    return int(bool(failures))
 
-
-if __name__ == "__main__": raise SystemExit(main())
+if __name__ == '__main__':
+    raise SystemExit(main())

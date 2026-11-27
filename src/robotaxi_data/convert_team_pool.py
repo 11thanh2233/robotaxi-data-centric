@@ -67,6 +67,7 @@ def _label_candidates(source: Path, worker_dir: Path, image: Path) -> list[Path]
     return [
         image.with_suffix(".txt"),
         worker_dir / "labels" / relative,
+        worker_dir / "labels" / image.with_suffix(".txt").name,
         source / "labels" / worker_dir.name / relative,
         source / "labels" / f"{worker_dir.name}__{image.stem}.txt",
     ]
@@ -117,6 +118,12 @@ def _label_errors(text: str, name: str) -> list[str]:
             errors.append(f"{where}: class id {cls} outside 0..{NC - 1}")
         if any(value < 0.0 or value > 1.0 for value in coordinates):
             errors.append(f"{where}: coordinate outside [0, 1]")
+    from .geometry import parse_polygon
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if line.strip():
+            _, _, issue = parse_polygon(line)
+            if issue:
+                errors.append(f"{name}:{line_number}: {issue}")
     return errors
 
 

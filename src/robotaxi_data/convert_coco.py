@@ -48,7 +48,7 @@ def ann_polygon(ann: dict, width: int, height: int) -> np.ndarray:
     return mask_to_polygon(mask_utils.decode(rle))
 
 
-def convert_image(img: dict, anns: list[dict], cat_names: dict[int, str]) -> list[Instance]:
+def convert_image(img: dict, anns: list[dict], cat_names: dict[int, str], review_flags=None) -> list[Instance]:
     w, h = img["width"], img["height"]
     persons, two_wheelers, others = [], [], []
     for a in anns:
@@ -63,7 +63,7 @@ def convert_image(img: dict, anns: list[dict], cat_names: dict[int, str]) -> lis
             two_wheelers.append(Instance(cls, poly))
         else:
             others.append(Instance(cls, poly))
-    return others + merge_riders(persons, two_wheelers, w, h)
+    return others + merge_riders(persons, two_wheelers, w, h, review_flags=review_flags)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -83,13 +83,15 @@ def main(argv: list[str] | None = None) -> int:
         by_image[a["image_id"]].append(a)
     out = Path(args.out)
     counts, written, skipped_crowd = Counter(), 0, 0
+    review_records = []
     for img in sorted(data["images"], key=lambda i: i["id"]):
         anns = by_image.get(img["id"], [])
         mapped = [a for a in anns if cat_names[a["category_id"]] in COCO_TO_CLASS]
         if not args.keep_crowd and any(a.get("iscrowd") for a in mapped):
             skipped_crowd += 1
             continue
-        instances = convert_image(img, [a for a in mapped if not a.get("iscrowd")], cat_names)
+        flags = []
+        instances = convert_image(img, [a for a in mapped if not a.get("iscrowd")], cat_names, flags)
         if not instances and not args.keep_empty:
             continue
         stem = f"coco__{img['id']}"
@@ -98,10 +100,14 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copyfile(src, out / "images" / f"{stem}{src.suffix.lower()}")
         write_labels(out / "labels" / f"{stem}.txt", instances, img["width"], img["height"])
         counts.update(i.cls for i in instances)
+        review_records.append({'image_id':img['id'],'status':'MANUAL_REVIEW','association_flags':flags,
+                               'reason':'COCO taxonomy is incomplete; verify all target objects, riders, cargo and rights'})
         written += 1
         if args.limit and written >= args.limit:
             break
-    print(f"written {written} images, skipped {skipped_crowd} with crowd regions")
+    if written:
+        (out/'review_required.json').write_text(json.dumps(review_records,indent=2),encoding='utf-8')
+    print(f"written {written} DRAFT images, skipped {skipped_crowd} with crowd regions")
     for i, name in enumerate(CLASSES):
         print(f"  {i:>2} {name:<14} {counts[i]}")
     return 0

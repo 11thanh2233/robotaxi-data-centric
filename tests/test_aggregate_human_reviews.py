@@ -95,6 +95,13 @@ def test_safe_gate_requires_every_confirmation_and_valid_mapping():
     q = queue_record()
     safe = review_record(q, "SAFE", "Reviewer", "2026-01-01T00:00:00Z", {"1": {"target_class_id": 0, "target_class_name": "Car"}})
     record = agg._clean_record(safe, agg.image_id_of(q), "fixture")
+    assert not agg.safe_gate(record, q)[0]  # Legacy class-only approval requires reapproval.
+    q.update(width=100, height=100, source_image_sha256='a'*64, source_label_sha256='b'*64)
+    q['instances'][0]['points'] = [[.1,.1],[.4,.1],[.4,.4]]
+    safe.update(schema_version=2, reviewed_image_sha256='a'*64, reviewed_label_sha256='b'*64,
+                operations=[{'action':'KEEP','source_instance_ids':['1'],'target_instance_id':'t1','target_class_id':0,'reason':'Synthetic fixture'}],
+                approval={'decision':'HUMAN_APPROVED','reviewer':safe['reviewer'],'reviewed_at':safe['reviewed_at']})
+    record = agg._clean_record(safe, agg.image_id_of(q), "fixture")
     assert agg.safe_gate(record, q)[0]
     safe["polygon_quality_checked"] = False
     record = agg._clean_record(safe, agg.image_id_of(q), "fixture")
