@@ -80,3 +80,39 @@ Import ai_draft_suggestions.json only into a fresh review session before
 starting human review (not over existing reviewer decisions). Review the
 alternative operations in the report and apply only visually confirmed edits.
 Do not put draft suggestions into the human approval exports directory.
+
+## Freeze a reviewed team-pool candidate
+
+After all five workers have actual approvals, run the final builder with the
+existing full-pool run directory and **all relevant held-out image folders**:
+
+```powershell
+python scripts/finalize_team_pool.py build --run-dir data/review/automation --out data/review/final_pool_01 --holdout data/val_golden/images
+```
+
+Add another --holdout for each real source test/held-out directory. The example
+path must exist and contain images; do not create a fake holdout to bypass it.
+The tool replays worker approvals, keeps source data unchanged, excludes exact
+or dHash-distance <=2 overlaps with holdouts (including connected scenes),
+keeps related/near-duplicate images in one split and uses seed 50. It checks
+at least 10 eligible masks per class in each split, the notebook minimum.
+Output is a pool-only candidate, not the external combined dataset. It does
+not change an existing fixed validation set. If a team already has a fixed
+validation split, obtain its agreement before adopting this new candidate.
+
+Inspect snapshot_summary.json and snapshot_manifest.json. If there are no
+blockers, the actual team reviewer must supply an approval JSON (outside Git)
+with manifest_sha256 equal to the summary hash, reviewer, reviewed_at (UTC),
+notes describing evidence, and true values for fixed_validation_approved,
+vietnam_validation_confirmed, all_relevant_holdouts_checked, and
+license_and_provenance_confirmed. Do not create approvals programmatically.
+
+```powershell
+python scripts/finalize_team_pool.py package --out data/review/final_pool_01 --approval data/review/actual_team_approval.json
+````
+
+The ZIP is notebook input, not submission.zip. The final status is
+READY_FOR_NOTEBOOK_DATA_CHECK; run organiser Steps 1 and 2 on the frozen ZIP
+before training. Use TEAM_ID=50, yolo26n-seg and imgsz=640. The notebook checks
+and the eventual model export/self-check remain mandatory. Keep all images,
+ZIPs, review exports and approval files outside Git.
