@@ -89,6 +89,15 @@
       <h3>Instance và class nguồn/đích</h3>
       <p class="subtle">Giữ nguyên ID nguồn hiển thị. Việc map Motorcycle/Motorcyclist, Bicycle/Cyclist và Person/Pedestrian phải do reviewer xác nhận theo quy tắc cuộc thi. Không chọn được class chắc chắn thì để “Chưa rõ”.</p>
       <div id="instances" class="instance-list"></div>
+      <h3>Source and split evidence (reviewer input)</h3>
+      <label>Scene/video group <input id="sceneGroup" type="text"></label>
+      <label><input id="sceneConfirmed" type="checkbox"> Scene group checked</label>
+      <label><input id="nearConfirmed" type="checkbox"> Near-duplicate warnings resolved</label>
+      <label>Source URL <input id="sourceURL" type="url"></label>
+      <label>License URL <input id="licenseURL" type="url"></label>
+      <label>Attribution <input id="attribution" type="text"></label>
+      <label>Provider permission evidence (if required) <input id="providerEvidence" type="text"></label>
+      <label><input id="licenseConfirmed" type="checkbox"> I verified permitted use and attribution</label>
       <h3>Ghi chú / lý do</h3>
       <textarea id="notes" placeholder="Ghi rõ lý do SAFE, EXCLUDE hoặc điểm cần xem lại…"></textarea>
       <div class="actions status-actions" style="margin-top:10px">
@@ -212,6 +221,10 @@
     r.class_mapping_checked=byId('mappingCheck').checked;
     r.issue_flags_checked=byId('issuesCheck').checked;
     r.review_notes=byId('notes').value;
+    r.scene_group=byId('sceneGroup').value.trim();
+    r.scene_group_confirmed=byId('sceneConfirmed').checked;
+    r.near_duplicates_resolved=byId('nearConfirmed').checked;
+    r.license_evidence={...(r.license_evidence||{}),source_url:byId('sourceURL').value.trim(),license_url:byId('licenseURL').value.trim(),attribution:byId('attribution').value.trim(),provider_permission_evidence:byId('providerEvidence').value.trim(),permitted:byId('licenseConfirmed').checked};
   }
   function showImage(id) {
     currentId=id; zoom=1;
@@ -223,6 +236,15 @@
     byId('mappingCheck').checked=!!r.class_mapping_checked;
     byId('issuesCheck').checked=!!r.issue_flags_checked;
     byId('notes').value=r.review_notes||'';
+    byId('sceneGroup').value=r.scene_group||'';
+    byId('sceneConfirmed').checked=r.scene_group_confirmed===true;
+    byId('nearConfirmed').checked=r.near_duplicates_resolved===true;
+    const le=r.license_evidence||{};
+    byId('sourceURL').value=le.source_url||'';
+    byId('licenseURL').value=le.license_url||'';
+    byId('attribution').value=le.attribution||'';
+    byId('providerEvidence').value=le.provider_permission_evidence||'';
+    byId('licenseConfirmed').checked=le.permitted===true;
     const image=byId('sourceImage');
     image.src=item.review_image_path;
     image.alt=item.image_name;
@@ -239,7 +261,15 @@
   function chooseStatus(status) {
     const item=images.find(x=>imageId(x)===currentId); if(!item)return;
     syncFormToState(); const r=record(item);
-    try { ReviewState.confirmStatus(item,r,status); }
+    try {
+      if(status==='SAFE') {
+        const le=r.license_evidence||{};
+        if(!r.scene_group || !r.scene_group_confirmed || !r.near_duplicates_resolved || !le.permitted || !le.source_url || !le.license_url || !le.attribution) throw new Error('Complete real scene, duplicate and license evidence before SAFE.');
+        if(/cityscapes/i.test(JSON.stringify(le))&&!le.provider_permission_evidence) throw new Error('Cityscapes provider permission evidence required.');
+      }
+      ReviewState.confirmStatus(item,r,status);
+      if(status==='SAFE') {r.license_evidence.confirmed_by=r.reviewer;r.license_evidence.confirmed_at=r.reviewed_at;}
+    }
     catch(error) { alert(error.message); byId('reviewer').focus(); return; }
     persist(); renderList(); renderTitle(); renderStatusButtons();
   }
@@ -283,7 +313,8 @@
   byId('reviewer').addEventListener('input',markDirty);
   byId('reviewer').addEventListener('change',markDirty);
   byId('notes').addEventListener('change',markDirty);
-  byId('notes').addEventListener('input',()=>{clearTimeout(window._saveTimer);window._saveTimer=setTimeout(markDirty,250);});
+  byId('notes').addEventListener('input',markDirty);
+  ['sceneGroup','sceneConfirmed','nearConfirmed','sourceURL','licenseURL','attribution','providerEvidence','licenseConfirmed'].forEach(id=>byId(id).addEventListener('input',markDirty));
   byId('saveDraftBtn').addEventListener('click',saveDraft);
   document.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>chooseStatus(b.dataset.status)));
   byId('exportBtn').addEventListener('click',exportJSON); byId('csvBtn').addEventListener('click',exportCSV);

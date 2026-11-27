@@ -39,9 +39,23 @@ def build_snapshot(vt_root, old_source, old_processed, report_dir, out, make_zip
     # Include held-out content hashes, not just filenames, in the exclusion set.
     tests = list((vt_root / 'test/images').glob('*'))
     old_manifest = rows(old_source / 'manifest.csv')
+    old_lookup = {}
     for row in old_manifest:
-        if row.get('source_split', '').lower() == 'test':
-            tests.append(old_source / row.get('image_path', ''))
+        split = row.get('source_split', '')
+        image_rel, label_rel = row.get('image_path', ''), row.get('label_path', '')
+        if not image_rel:
+            continue
+        image_path = old_source / image_rel
+        if not image_path.resolve().is_relative_to(old_source.resolve()):
+            raise ValueError('Vietnam100 image path escapes raw source')
+        if split.lower() == 'test':
+            tests.append(image_path)
+        key = (split, image_path.name)
+        if key in old_lookup:
+            raise ValueError(f'duplicate Vietnam100 manifest entry: {key}')
+        old_lookup[key] = (image_path, old_source / label_rel if label_rel else None)
+    if any(not p.is_file() for p in tests):
+        raise ValueError('held-out manifest image missing; cannot verify leakage')
     holdouts = {decoded_hash(p) for p in tests if p.is_file()}
     sources = [('vietnamtraffic', rows(report_dir/'vietnamtraffic_image_qc.csv')),
                ('vietnam100', rows(report_dir/'vietnam100_image_qc.csv'))]
@@ -62,19 +76,26 @@ def build_snapshot(vt_root, old_source, old_processed, report_dir, out, make_zip
             if split not in ('train','valid','val'):
                 decisions.append({**decision,'reason':'unknown source split'})
                 continue
-            image = vt_root/split/'images'/name if source == 'vietnamtraffic' else old_processed/'images'/name
-            label = image.parent.parent/'labels'/(image.stem+'.txt')
             try:
                 rec = json.loads(qc.get('review_record') or '{}')
                 if rec.get('schema_version') != 2:
                     raise ValueError('legacy QC cannot authorize SAFE; reapprove with schema v2')
+                if source == 'vietnamtraffic':
+                    image = vt_root/split/'images'/name
+                    label = image.parent.parent/'labels'/(image.stem+'.txt')
+                else:
+                    image, label = old_lookup.get((split, name), (None, None))
+                    if image is None or label is None:
+                        raise ValueError('Vietnam100 raw manifest image/label missing')
+                    if not label.resolve().is_relative_to(old_source.resolve()):
+                        raise ValueError('Vietnam100 label path escapes raw source')
                 with Image.open(image) as im:
                     width, height = im.size
                     im.verify()
                 instances = []
                 for line_no, line in enumerate(label.read_text(encoding='utf-8-sig').splitlines(), 1):
                     if not line.strip(): continue
-                    cls, pts, issue = parse_polygon(line, 5 if source == 'vietnamtraffic' else 11)
+                    cls, pts, issue = parse_polygon(line, 5 if source == 'vietnamtraffic' else 4)
                     instances.append({'source_instance_id':str(line_no),'line':line_no,'source_class_id':cls,'points':pts,'issue':issue})
                 item = {'source_split':split,'width':width,'height':height,'instances':instances,
                         'source_image_sha256':sha256(image),'source_label_sha256':sha256(label)}
@@ -82,7 +103,7 @@ def build_snapshot(vt_root, old_source, old_processed, report_dir, out, make_zip
                 if not ok:
                     raise ValueError(';'.join(reasons))
                 license = rec.get('license_evidence', {})
-                if not (license.get('permitted') is True and all(license.get(k) for k in ('source_url','license_url','attribution','confirmed_by')) and valid_timestamp(license.get('confirmed_at'))):
+                if not (isinstance(license, dict) and license.get('permitted') is True and all(license.get(k) for k in ('source_url','license_url','attribution','confirmed_by')) and valid_timestamp(license.get('confirmed_at'))):
                     raise ValueError('source/license/attribution evidence incomplete')
                 if 'cityscapes' in json.dumps(license).lower() and not license.get('provider_permission_evidence'):
                     raise ValueError('Cityscapes provider permission unresolved')
@@ -98,7 +119,7 @@ def build_snapshot(vt_root, old_source, old_processed, report_dir, out, make_zip
                 candidates.append({'source':source,'source_split':split,'image':image,'label':label,'scene_group':group,
                     'sha256':item['source_image_sha256'],'label_sha256':item['source_label_sha256'],'decoded_sha256':digest,
                     'lines':converted,'edits':edits,'review':rec})
-            except (OSError, ValueError, TypeError, KeyError) as exc:
+            except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
                 decisions.append({**decision,'reason':str(exc)})
     seen, accepted = {}, []
     for c in sorted(candidates,key=lambda x:(x['source'],str(x['image']))):

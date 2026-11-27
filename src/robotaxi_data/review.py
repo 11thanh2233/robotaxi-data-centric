@@ -119,7 +119,7 @@ def safe_gate(item, record):
         reasons.append('invalid_review_timestamp')
     if any(record.get(k) is not True for k in CHECKS):
         reasons.append('incomplete_review_checks')
-    if not record.get('review_notes', '').strip():
+    if not isinstance(record.get('review_notes'), str) or not record['review_notes'].strip():
         reasons.append('missing_review_notes')
     approval = record.get('approval', {})
     if not isinstance(approval, dict) or approval.get('decision') != 'HUMAN_APPROVED' or approval.get('reviewer') != record.get('reviewer') or approval.get('reviewed_at') != record.get('reviewed_at'):

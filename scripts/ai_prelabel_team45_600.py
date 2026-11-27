@@ -127,12 +127,18 @@ def main() -> int:
     from ultralytics import YOLO
 
     source, out = args.source.resolve(), args.out.resolve()
+    if source == out or source in out.parents or out in source.parents:
+        parser.error("Output must be separate from the raw source")
     out.mkdir(parents=True, exist_ok=True)
     export = out / "xuat_yolo_seg_nhap"
     checkpoint_path = out / "checkpoint.json"
     prior = {}
     if checkpoint_path.exists():
         prior = {item["khoa"]: item for item in json.loads(checkpoint_path.read_text(encoding="utf-8"))["ban_ghi"]}
+    if any(r.get('pipeline_version') != 2 for r in prior.values()):
+        parser.error("Legacy DRAFT checkpoint: use a new --out directory")
+    if not prior and any(export.glob('*/labels/*.txt')):
+        parser.error("Existing labels without a resumable checkpoint: use a new --out directory")
     provenance = read_provenance(source / "danh_sach.csv")
     config_hash = hashlib.sha256(json.dumps({'weights':digest(args.weights),'imgsz':args.imgsz,'conf':args.conf,'pipeline_version':2},sort_keys=True).encode()).hexdigest()
     model = YOLO(str(args.weights))
@@ -169,7 +175,7 @@ def main() -> int:
             if invalid:
                 raise RuntimeError(f"Nhãn lỗi cho {key}: {invalid}")
             label.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
-            if not copied.exists():
+            if not copied.exists() or digest(copied) != digest(image):
                 shutil.copy2(image, copied)
             metadata = provenance.get((folder, image.name), {})
             review_flags = ["CAN_KIEM_TRA_TRUC_QUAN_TAT_CA_ANH", "MODEL_COCO_KHONG_HO_TRO_DAY_DU_11_LOP"]

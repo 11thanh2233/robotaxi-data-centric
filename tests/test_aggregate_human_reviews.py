@@ -207,6 +207,9 @@ def test_cli_help_and_missing_file_error(tmp_path):
 
 def test_real_export_schema_and_review_state():
     export = ROOT / "data" / "review" / "archive" / "pre_phase4_1" / "review_thanhquang_batch01.json"
+    if not export.is_file():
+        import pytest
+        pytest.skip("Optional real local export is not committed; synthetic tests cover the same contract")
     data = json.loads(export.read_text(encoding="utf-8"))
     assert data["schema_version"] == 1
     assert isinstance(data["items"], dict)

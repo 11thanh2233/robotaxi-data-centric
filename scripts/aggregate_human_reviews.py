@@ -368,12 +368,13 @@ def aggregate(queue_path: Path, exports_dir: Path, out_dir: Path) -> dict[str, A
             status = "MANUAL_REVIEW"
         status_counts[status] += 1
         if valid_safe:
-            accepted_safe.append({"image_id": image_id, "source_dataset": qimg["source_dataset"],
-                                  "source_split": qimg["source_split"], "image_name": qimg["image_name"],
-                                  "target_mappings": chosen_mapping, "reviewers": sorted({r["reviewer"] for r in human_reviews})})
             if human_reviews[0].get("schema_version") == 2:
                 _, edits = apply_operations(qimg, human_reviews[0]["_raw"])
                 chosen_mapping = {op["target_instance_id"]: {"target_class_id": op["target_class_id"], "target_class_name": TARGET_CLASSES[op["target_class_id"]]} for op in edits if op["action"] != "DELETE"}
+            accepted_safe.append({"image_id": image_id, "source_dataset": qimg["source_dataset"],
+                                  "source_split": qimg["source_split"], "image_name": qimg["image_name"],
+                                  "target_mappings": chosen_mapping, "reviewers": sorted({r["reviewer"] for r in human_reviews}),
+                                  "review_record": human_reviews[0]["_raw"]})
             for mapping in chosen_mapping.values():
                 if mapping["target_class_id"] is not None:
                     instance_counts[TARGET_CLASSES[mapping["target_class_id"]]] += 1
@@ -448,10 +449,12 @@ def aggregate(queue_path: Path, exports_dir: Path, out_dir: Path) -> dict[str, A
         not_ready_reasons.append(f"Queue contains {len(test_leakage)} test-split image(s); they are excluded from candidates.")
     if export_warnings:
         not_ready_reasons.append("Duplicate export file(s) detected.")
+    not_ready_reasons.append("Review aggregation alone does not verify source licenses, final snapshot, fixed validation or training checks.")
     readiness = {
         "schema_version": 1, "generated_at": now_iso(),
-        "training_status": "READY" if dataset_ready else "NOT_READY_FOR_TRAINING",
-        "ready_for_training": dataset_ready,
+        "training_status": "NOT_READY_FOR_TRAINING",
+        "ready_for_training": False,
+        "review_coverage_gate_passed": dataset_ready,
         "queue_images": len(queue_index), "export_files": export_files,
         "export_records": len(records), "export_unique_image_ids": len(export_counts),
         "reviewed_images": len(reviewed_ids), "unreviewed_images": len(queue_index) - len(reviewed_ids),
@@ -481,6 +484,7 @@ def aggregate(queue_path: Path, exports_dir: Path, out_dir: Path) -> dict[str, A
         "schema_version": 1, "generated_at": readiness["generated_at"],
         "records": aggregated_records, "orphan_export_records": orphan_export_records,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "accepted_reviews.json").write_text(json.dumps({"schema_version": 2, "records": accepted_safe}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (out_dir / "dataset_readiness.json").write_text(json.dumps(readiness, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     repo_root = out_dir.resolve().parents[1]
     report_dir = repo_root / "report" / "individual"

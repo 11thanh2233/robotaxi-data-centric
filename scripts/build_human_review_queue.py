@@ -568,7 +568,8 @@ def build_queue(vietnamtraffic: Path, vietnam100: Path, report_dir: Path,
         item["batch_id"] = batch_id
         item["qc_status"] = "MANUAL_REVIEW"
         item["source_image_sha256"] = sha256_file(Path(item["source_image_path"]))
-        item["source_label_sha256"] = sha256_file(Path(item["source_label_path"]))
+        label_path = Path(item["source_label_path"])
+        item["source_label_sha256"] = sha256_file(label_path) if label_path.is_file() else ""
         item["operations"] = []
         item["reviewer"] = ""
         item["reviewed_at"] = ""

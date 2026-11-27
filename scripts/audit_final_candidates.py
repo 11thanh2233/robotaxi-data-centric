@@ -76,13 +76,13 @@ def run(source, drafts, candidate, out):
             original_match=records.get(key,{}).get('sha256_anh_nguon')==digest
             export_match=sha256(candidate/name/'images'/image.name)==digest
             if not original_match or not export_match:errors.append('hash_mismatch:'+key)
-            lines=label.read_text(encoding='utf-8-sig').splitlines()
+            lines=[line for line in label.read_text(encoding='utf-8-sig').splitlines() if line.strip()]
             valid,issues,small=0,[],0
             distribution=Counter()
             for number,line in enumerate(lines,1):
                 if not line.strip():continue
                 cls,pts,issue=parse_polygon(line)
-                if cls is not None:counts[cls]+=1;distribution[cls]+=1
+                if cls is not None and 0 <= cls < len(CLASSES):counts[cls]+=1;distribution[cls]+=1
                 if issue:issues.append({'line':number,'issue':issue})
                 else:
                     valid+=1
@@ -113,7 +113,7 @@ def run(source, drafts, candidate, out):
         image=next((candidate/Path(rel).parts[0]/'images').glob(Path(rel).stem+'.*'))
         with Image.open(image) as im:w,h=im.size
         def mask(line):return rasterize([np.array(list(map(float,line.split()[1:]))).reshape(-1,2)*(w,h)],w,h)
-        before=mask(change['gia_tri_cu']); after=np.logical_or.reduce([mask(x) for x in change['gia_tri_moi']])
+        before=mask(change['gia_tri_cu']).astype(bool); after=np.logical_or.reduce([mask(x).astype(bool) for x in change['gia_tri_moi']])
         changes.append({'file':rel,'line':change['dong_cu'],'v2_added_pixels':int((after & ~before.astype(bool)).sum()),
             'v2_lost_pixels':int((before.astype(bool)&~after).sum()),'status':'MANUAL_REVIEW'})
     ordered=sorted(results,key=lambda r:(r['priority'],r['key']))
