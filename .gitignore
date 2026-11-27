@@ -1,0 +1,23 @@
+# data: shared through the team Drive, not git (data/sample/ is the only exception)
+data/*
+!data/sample/
+!data/README.md
+
+# training artefacts
+*.pt
+*.onnx
+submission.zip
+work/
+runs/**/*.png
+runs/**/weights/
+
+# python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+.ipynb_checkpoints/
+
+# secrets
+.env
+*.key

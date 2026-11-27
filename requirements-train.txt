@@ -1,0 +1,6 @@
+# Installed by notebooks/train_and_export.ipynb (Step 0). Listed here for reference only: do not change.
+ultralytics==8.4.214
+onnx==1.23.2
+onnxslim==0.1.99
+onnxruntime==1.32.0
+pycocotools
