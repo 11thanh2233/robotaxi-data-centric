@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Car",
+    "color": "#3B82F6",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Bus",
+    "color": "#F59E0B",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Truck",
+    "color": "#DC2626",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Other vehicle",
+    "color": "#A855F7",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Motorcycle",
+    "color": "#06B6D4",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Motorcyclist",
+    "color": "#F97316",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Bicycle",
+    "color": "#22C55E",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Cyclist",
+    "color": "#EC4899",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Pedestrian",
+    "color": "#EAB308",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Sign",
+    "color": "#14B8A6",
+    "type": "polygon",
+    "attributes": []
+  },
+  {
+    "name": "Traffic light",
+    "color": "#6366F1",
+    "type": "polygon",
+    "attributes": []
+  }
+]
