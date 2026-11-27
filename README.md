@@ -33,6 +33,9 @@ python -m pytest -q
 |---|---|
 | `python -m robotaxi_data.convert_coco --ann ... --images ... --out data/processed/coco` | COCO sang 11 lớp, gộp người lái + xe thành `Motorcyclist`/`Cyclist`, bỏ ảnh có vùng `iscrowd` |
 | `python -m robotaxi_data.check_labels <thư mục>` | kiểm tra nhãn, đếm theo lớp, đếm mask < 64 px |
+| `python -m robotaxi_data.convert_team_pool --source gan_nhan_tong --report-only` | audit pool 600 ảnh, không ghi dữ liệu |
+| `python -m robotaxi_data.convert_team_pool --source gan_nhan_tong --worker nguoi_1 --report-only` | audit riêng một batch 120 ảnh |
+| `python -m robotaxi_data.convert_team_pool --source gan_nhan_tong --out data/processed/team_pool` | nhập pool đã gán nhãn, giữ provenance trong `manifest.csv` |
 
 ## Thư mục
 
