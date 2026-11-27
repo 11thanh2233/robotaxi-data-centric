@@ -200,7 +200,14 @@
       <label><input type="checkbox" id="backgroundConfirmed" ${r.background_confirmed?'checked':''}> Confirmed background: no target objects</label>
       <label>Instance decisions (JSON)<textarea id="operationsEditor" rows="16" spellcheck="false">${esc(JSON.stringify(r.operations||[],null,2))}</textarea></label>
       <p>Example: {"action":"MERGE","source_instance_ids":["1","2"],"target_instance_id":"rider-1","target_class_id":5,"reason":"Person seated on this motorcycle"}</p>
+      <button id="suggestKeep" type="button" ${String(item.source_dataset).startsWith('Team pool ') ? '' : 'hidden'}>Suggest KEEP for unchanged valid masks (DRAFT)</button>
       <button id="applyOperations" type="button">Apply draft decisions and preview</button><p id="operationError"></p>`;
+    byId('suggestKeep').addEventListener('click',()=>{
+      if(r.operations?.length && !confirm('Replace current draft operations? Existing approval will be cleared.')) return;
+      const suggestions=(item.instances||[]).filter(x=>Number.isInteger(x.source_class_id)&&x.source_class_id>=0&&x.source_class_id<TARGETS.length&&ReviewState.validPolygon(x.points)&&!(x.issue_flags||[]).length).map(x=>({action:'KEEP',source_instance_ids:[String(x.source_instance_id??x.line)],target_instance_id:'target-'+String(x.source_instance_id??x.line),target_class_id:x.source_class_id,reason:'Draft proposal; reviewer must confirm class, geometry and completeness'}));
+      byId('operationsEditor').value=JSON.stringify(suggestions,null,2);
+      byId('operationError').textContent='Suggestions only. Edit, apply, and inspect all masks. Missing or invalid instances still require a decision.';
+    });
     byId('applyOperations').addEventListener('click',()=>{
       try {
         const ops=JSON.parse(byId('operationsEditor').value);
@@ -263,6 +270,9 @@
     syncFormToState(); const r=record(item);
     try {
       if(status==='SAFE') {
+        if(!byId('sourceImage').complete || !byId('sourceImage').naturalWidth) throw new Error('Load the source image before confirming SAFE.');
+        const pending=JSON.parse(byId('operationsEditor').value);
+        if(JSON.stringify(pending)!==JSON.stringify(r.operations||[])) throw new Error('Apply pending instance edits before SAFE.');
         const le=r.license_evidence||{};
         if(!r.scene_group || !r.scene_group_confirmed || !r.near_duplicates_resolved || !le.permitted || !le.source_url || !le.license_url || !le.attribution) throw new Error('Complete real scene, duplicate and license evidence before SAFE.');
         if(/cityscapes/i.test(JSON.stringify(le))&&!le.provider_permission_evidence) throw new Error('Cityscapes provider permission evidence required.');

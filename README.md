@@ -37,6 +37,10 @@ python -m pytest -q
 | `python -m robotaxi_data.convert_team_pool --source gan_nhan_tong --worker nguoi_1 --report-only` | audit riêng một batch 120 ảnh |
 | `python -m robotaxi_data.convert_team_pool --source gan_nhan_tong --out data/processed/team_pool` | nhập pool đã gán nhãn, giữ provenance trong `manifest.csv` |
 
+## Local review automation
+
+Run `python scripts/automate_team_pool.py prepare` on the machine containing the existing DRAFT data. See [automation workflow](docs/team_pool_automation.md) for worker selection, review, packaging and status. No images or unapproved labels are committed.
+
 ## Thư mục
 
 | Đường dẫn | Nội dung | Commit? |
