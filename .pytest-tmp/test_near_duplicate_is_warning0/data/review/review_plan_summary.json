@@ -1,0 +1,190 @@
+{
+  "branch_expected": "thanhQuang",
+  "sources": {
+    "Vietnam Traffic 5Classes v1": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_near_duplicate_is_warning0\\vt",
+    "Vietnam Seg Review 100": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_near_duplicate_is_warning0\\v100"
+  },
+  "selected_images": 3,
+  "selection_limit": 500,
+  "batch_size": 50,
+  "batch_count": 1,
+  "batch_sizes": {
+    "BATCH-01": 3
+  },
+  "only_train_valid": true,
+  "selected_split_counts": {
+    "Vietnam Traffic 5Classes v1:valid": 1,
+    "Vietnam Seg Review 100:train": 1,
+    "Vietnam Traffic 5Classes v1:train": 1
+  },
+  "selected_source_counts": {
+    "Vietnam Traffic 5Classes v1": 2,
+    "Vietnam Seg Review 100": 1
+  },
+  "selected_source_class_instance_counts": {
+    "Car": 1,
+    "Motorbike": 1,
+    "Person": 1,
+    "car": 1
+  },
+  "selected_annotation_issue_counts": {
+    "exact_duplicate_label_disagreement_check": 1,
+    "human_check_class_mapping": 3,
+    "human_check_missing_or_incomplete_masks": 3,
+    "image_dimensions_unreadable": 3,
+    "near_duplicate_visual_check": 2,
+    "unresolved_instance_class_mapping": 2
+  },
+  "selected_scene_counts": {
+    "motorbike_with_person": 1,
+    "multiple_classes": 1,
+    "source_difficulty_hard": 1
+  },
+  "exact_duplicate_groups_collapsed": 1,
+  "exact_duplicate_images_excluded_before_selection": 1,
+  "near_duplicate_pairs_with_train_valid_endpoint": 1,
+  "near_duplicate_policy": "retain as review warning; do not automatically remove",
+  "selection_reasons": [
+    "Ưu tiên Bicycle, Bus, Car, Motorbike/Motorcyclist và Person; các lớp nguồn được giữ nguyên, chưa tự map target.",
+    "Ưu tiên ảnh nhiều lớp cùng xuất hiện, cảnh đông (>=20 instance), Motorbike+Person, Bicycle+Person.",
+    "Đưa vào xem xét các ảnh có cờ polygon/bbox/mask nhỏ hoặc vấn đề hình học có khả năng sửa bằng người.",
+    "Cân bằng nguồn dataset, train/valid, tỷ lệ khung hình và đa dạng ảnh theo dHash; near-duplicate chỉ cảnh báo.",
+    "Ánh sáng/góc nhìn được reviewer kiểm tra trực quan; không có heuristic giả định nhãn điều kiện ánh sáng."
+  ],
+  "reviewer_instructions": [
+    "Mở giao diện offline; xem ảnh gốc và polygon overlay, phóng to để rà vật thể nhỏ/che khuất.",
+    "Soát độ đầy đủ annotation trên toàn ảnh, chất lượng từng mask và đúng 11 target class ID.",
+    "Không tự map Person thành Pedestrian; không tự ghép/tách Bicycle/Cyclist hoặc Motorcycle/Motorcyclist khi thiếu căn cứ.",
+    "Ghi lý do và để MANUAL_REVIEW nếu bất kỳ lớp, mask hoặc completeness còn chưa chắc chắn; EXCLUDE khi có lý do loại rõ.",
+    "Lưu tiến độ trong localStorage và export JSON làm bản sao lưu để nhập lại sau."
+  ],
+  "safe_attestation_requirements": [
+    "Reviewer có tên và reviewed_at được ghi tự động khi chủ động chọn trạng thái.",
+    "Đã kiểm tra tính đầy đủ ảnh, chất lượng polygon, mapping class và đã rà soát mọi issue flags.",
+    "Mọi instance có mapping đích được reviewer xác nhận; không còn cờ annotation chưa xử lý.",
+    "Có review_notes nêu lý do/bằng chứng ngắn; nếu chưa chắc thì giữ MANUAL_REVIEW.",
+    "SAFE không được áp dụng tự động và không thay cho xác minh/chỉnh sửa nhãn thủ công."
+  ],
+  "review_status_counts": {
+    "MANUAL_REVIEW": 3
+  },
+  "target_classes_in_id_order": [
+    {
+      "id": 0,
+      "name": "Car"
+    },
+    {
+      "id": 1,
+      "name": "Bus"
+    },
+    {
+      "id": 2,
+      "name": "Truck"
+    },
+    {
+      "id": 3,
+      "name": "Other vehicle"
+    },
+    {
+      "id": 4,
+      "name": "Motorcycle"
+    },
+    {
+      "id": 5,
+      "name": "Motorcyclist"
+    },
+    {
+      "id": 6,
+      "name": "Bicycle"
+    },
+    {
+      "id": 7,
+      "name": "Cyclist"
+    },
+    {
+      "id": 8,
+      "name": "Pedestrian"
+    },
+    {
+      "id": 9,
+      "name": "Sign"
+    },
+    {
+      "id": 10,
+      "name": "Traffic light"
+    }
+  ],
+  "class_mapping_policy": "Source class IDs/names are displayed unchanged. No automatic target mapping; reviewers decide each instance.",
+  "assets_copied": true,
+  "asset_count": 3,
+  "source_errors": [],
+  "selected_images_manifest": [
+    {
+      "image_name": "biker.jpg",
+      "source_dataset": "Vietnam Traffic 5Classes v1",
+      "source_split": "valid",
+      "batch_id": "BATCH-01",
+      "source_image_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_near_duplicate_is_warning0\\vt\\valid\\images\\biker.jpg",
+      "source_class_distribution": {
+        "Motorbike": 1,
+        "Person": 1
+      },
+      "issue_flags": [
+        "human_check_class_mapping",
+        "human_check_missing_or_incomplete_masks",
+        "image_dimensions_unreadable",
+        "near_duplicate_visual_check",
+        "unresolved_instance_class_mapping"
+      ],
+      "duplicate_group": "",
+      "near_duplicate_warning_count": 1,
+      "selected_reasons": [
+        "motorbike_with_person",
+        "multiple_classes"
+      ]
+    },
+    {
+      "image_name": "old.jpg",
+      "source_dataset": "Vietnam Seg Review 100",
+      "source_split": "train",
+      "batch_id": "BATCH-01",
+      "source_image_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_near_duplicate_is_warning0\\v100\\images\\old.jpg",
+      "source_class_distribution": {
+        "car": 1
+      },
+      "issue_flags": [
+        "exact_duplicate_label_disagreement_check",
+        "human_check_class_mapping",
+        "human_check_missing_or_incomplete_masks",
+        "image_dimensions_unreadable",
+        "unresolved_instance_class_mapping"
+      ],
+      "duplicate_group": "d0afe3b2dcd54ebe",
+      "near_duplicate_warning_count": 0,
+      "selected_reasons": [
+        "source_difficulty_hard"
+      ]
+    },
+    {
+      "image_name": "car.jpg",
+      "source_dataset": "Vietnam Traffic 5Classes v1",
+      "source_split": "train",
+      "batch_id": "BATCH-01",
+      "source_image_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_near_duplicate_is_warning0\\vt\\train\\images\\car.jpg",
+      "source_class_distribution": {
+        "Car": 1
+      },
+      "issue_flags": [
+        "human_check_class_mapping",
+        "human_check_missing_or_incomplete_masks",
+        "image_dimensions_unreadable",
+        "near_duplicate_visual_check"
+      ],
+      "duplicate_group": "",
+      "near_duplicate_warning_count": 1,
+      "selected_reasons": [
+        "representative_class_source_split_sample"
+      ]
+    }
+  ]
+}

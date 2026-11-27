@@ -1,0 +1,137 @@
+{
+  "ket_qua": {
+    "anh_da_xu_ly": 600,
+    "tong_anh": 600,
+    "anh_co_polygon": 591,
+    "anh_chua_co_polygon": 9,
+    "anh_can_D_duyet": 600,
+    "loi_annotation_ky_thuat": 0
+  },
+  "model_va_pipeline": {
+    "ten": "YOLO11n-seg COCO",
+    "weights": "yolo11n-seg.pt",
+    "sha256": "55ed65c56c91713d23e8402371c6c49a6fd84f257f7dce452e8d70e41dcbe152",
+    "kich_thuoc_byte": 6182636,
+    "nguon_tai": "https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt",
+    "giay_phep": "CHUA_XAC_MINH_RIENG_CHO_TRONG_SO; khong tu suy dien giay phep",
+    "imgsz": 480,
+    "conf": 0.25,
+    "thiet_bi": "CPU (PyTorch CUDA khong kha_dung)"
+  },
+  "polygon": {
+    "tong": 3234,
+    "phan_bo_11_lop": {
+      "Car": 813,
+      "Bus": 43,
+      "Truck": 171,
+      "Other vehicle": 0,
+      "Motorcycle": 490,
+      "Motorcyclist": 408,
+      "Bicycle": 48,
+      "Cyclist": 98,
+      "Pedestrian": 1042,
+      "Sign": 9,
+      "Traffic light": 112
+    }
+  },
+  "provenance_license": {
+    "manifest": "data\\review\\team45_600\\team45_600_manifest.csv",
+    "so_hang": 600,
+    "thieu_nguon_hoac_giay_phep": 0
+  },
+  "qc_theo_thu_muc": {
+    "nguoi_1": {
+      "thu_muc": "nguoi_1",
+      "anh": 120,
+      "polygon": 653,
+      "label_hop_le": 120,
+      "loi_label": [],
+      "kiem_tra_zip": "DAT",
+      "loi_zip": [],
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "luu_y": "Chua co visual review/human approval; khong duoc coi la FINAL hay HUMAN_APPROVED."
+    },
+    "nguoi_2": {
+      "thu_muc": "nguoi_2",
+      "anh": 120,
+      "polygon": 617,
+      "label_hop_le": 120,
+      "loi_label": [],
+      "kiem_tra_zip": "DAT",
+      "loi_zip": [],
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "luu_y": "Chua co visual review/human approval; khong duoc coi la FINAL hay HUMAN_APPROVED."
+    },
+    "nguoi_3": {
+      "thu_muc": "nguoi_3",
+      "anh": 120,
+      "polygon": 658,
+      "label_hop_le": 120,
+      "loi_label": [],
+      "kiem_tra_zip": "DAT",
+      "loi_zip": [],
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "luu_y": "Chua co visual review/human approval; khong duoc coi la FINAL hay HUMAN_APPROVED."
+    },
+    "nguoi_4": {
+      "thu_muc": "nguoi_4",
+      "anh": 120,
+      "polygon": 670,
+      "label_hop_le": 120,
+      "loi_label": [],
+      "kiem_tra_zip": "DAT",
+      "loi_zip": [],
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "luu_y": "Chua co visual review/human approval; khong duoc coi la FINAL hay HUMAN_APPROVED."
+    },
+    "nguoi_5": {
+      "thu_muc": "nguoi_5",
+      "anh": 120,
+      "polygon": 636,
+      "label_hop_le": 120,
+      "loi_label": [],
+      "kiem_tra_zip": "DAT",
+      "loi_zip": [],
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "luu_y": "Chua co visual review/human approval; khong duoc coi la FINAL hay HUMAN_APPROVED."
+    }
+  },
+  "goi_zip": {
+    "nguoi_1": {
+      "tep": "D:\\hackathon\\robotaxi-data-centric\\data\\review\\team45_600_ai\\nguoi_1_done_DRAFT.zip",
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "anh": 120
+    },
+    "nguoi_2": {
+      "tep": "D:\\hackathon\\robotaxi-data-centric\\data\\review\\team45_600_ai\\nguoi_2_done_DRAFT.zip",
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "anh": 120
+    },
+    "nguoi_3": {
+      "tep": "D:\\hackathon\\robotaxi-data-centric\\data\\review\\team45_600_ai\\nguoi_3_done_DRAFT.zip",
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "anh": 120
+    },
+    "nguoi_4": {
+      "tep": "D:\\hackathon\\robotaxi-data-centric\\data\\review\\team45_600_ai\\nguoi_4_done_DRAFT.zip",
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "anh": 120
+    },
+    "nguoi_5": {
+      "tep": "D:\\hackathon\\robotaxi-data-centric\\data\\review\\team45_600_ai\\nguoi_5_done_DRAFT.zip",
+      "trang_thai": "DRAFT_CAN_D_DUYET",
+      "anh": 120
+    }
+  },
+  "gioi_han": [
+    "Model COCO khong phu day du taxonomy 11 lop; khong tu suy dien Other vehicle hoac bien bao khac stop sign.",
+    "Chua co visual review/human approval; tat ca nhan la DRAFT.",
+    "Chi gop nguoi-lai voi xe may/xe dap khi bounding box chong lap toi thieu 12% dien tich nguoi; cac truong hop khac can D kiem tra.",
+    "Quy uoc nguoi lai ba gac/xich lo can D xac nhan."
+  ],
+  "xac_nhan": {
+    "semantic_visual_review": "CHUA_THUC_HIEN",
+    "human_approval": "CHUA_CO",
+    "trang_thai_xuat": "DRAFT_CAN_D_DUYET"
+  }
+}

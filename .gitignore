@@ -21,3 +21,11 @@ __pycache__/
 # secrets
 .env
 *.key
+
+# Ignore image files
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg

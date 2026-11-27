@@ -1,0 +1,2 @@
+﻿batch_id,image_path,source,class_distribution,issue_flags,duplicate_group,qc_status,reviewer,reviewed_at
+BATCH-01,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_queue_limits_batch_sizes_0\vt\valid\images\biker.jpg,Vietnam Traffic 5Classes v1,"{""Motorbike"": 1, ""Person"": 1}",human_check_class_mapping;human_check_missing_or_incomplete_masks;image_dimensions_unreadable;unresolved_instance_class_mapping,,MANUAL_REVIEW,,

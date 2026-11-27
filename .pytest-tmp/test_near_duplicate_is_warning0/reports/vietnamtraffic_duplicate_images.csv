@@ -1,0 +1,2 @@
+﻿duplicate_type,image_a,image_b,split_a,split_b,hamming_distance
+dhash_hamming_le_4,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_near_duplicate_is_warning0\vt\valid\images\biker.jpg,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_near_duplicate_is_warning0\vt\train\images\car.jpg,valid,valid,3

@@ -1,0 +1,2 @@
+﻿split,image_name,line,issue
+train,car.jpg,1,detection_box_not_polygon

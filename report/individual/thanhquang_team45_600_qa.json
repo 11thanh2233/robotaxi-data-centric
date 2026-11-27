@@ -1,0 +1,173 @@
+{
+  "ket_qua": {
+    "anh_kiem_tra": 600,
+    "label_kiem_tra": 600,
+    "polygon_hop_le_v1": 3207,
+    "polygon_tu_cat_v1": 27,
+    "polygon_tu_cat_da_sua_v2": 27,
+    "polygon_loi_v2": 0,
+    "tu_sua": 27,
+    "can_D_duyet": 600
+  },
+  "kiem_tra_9_anh_rong": [
+    {
+      "filename": "bagac__cc_bagac_f2546b66fa.jpg",
+      "folder": "nguoi_1",
+      "nhan_dinh_truc_quan": "Có xe ba gác; model bỏ sót. Cần D tạo/duyệt mask Other vehicle."
+    },
+    {
+      "filename": "dem__dem_007.jpg",
+      "folder": "nguoi_2",
+      "nhan_dinh_truc_quan": "Có biển báo; model không phát hiện. Cần D tạo/duyệt mask Sign."
+    },
+    {
+      "filename": "mua__cc_mua_a8bb2e5c0b.jpg",
+      "folder": "nguoi_2",
+      "nhan_dinh_truc_quan": "Không thấy rõ đối tượng mục tiêu; inference lại cũng rỗng. Giữ label rỗng DRAFT."
+    },
+    {
+      "filename": "dem__dem_050.jpg",
+      "folder": "nguoi_3",
+      "nhan_dinh_truc_quan": "Có biển báo; model bỏ sót. Cần D tạo/duyệt mask Sign."
+    },
+    {
+      "filename": "dau_keo__container_083.jpg",
+      "folder": "nguoi_4",
+      "nhan_dinh_truc_quan": "Có đầu kéo/rơ-moóc; cần D tạo hai mask Truck và Other vehicle."
+    },
+    {
+      "filename": "dem__dem_095.jpg",
+      "folder": "nguoi_4",
+      "nhan_dinh_truc_quan": "Có cụm biển báo; model bỏ sót. Cần D tạo/duyệt mask Sign."
+    },
+    {
+      "filename": "dem__dem_020.jpg",
+      "folder": "nguoi_5",
+      "nhan_dinh_truc_quan": "Có cụm biển báo; model bỏ sót. Cần D tạo/duyệt mask Sign."
+    },
+    {
+      "filename": "dem__dem_068.jpg",
+      "folder": "nguoi_5",
+      "nhan_dinh_truc_quan": "Có cụm biển báo; model bỏ sót. Cần D tạo/duyệt mask Sign."
+    },
+    {
+      "filename": "xetai__cc_xetai2_767dbed77b.jpg",
+      "folder": "nguoi_5",
+      "nhan_dinh_truc_quan": "Có xe tải; model bỏ sót. Cần D tạo/duyệt mask Truck."
+    }
+  ],
+  "other_vehicle": {
+    "polygon": 0,
+    "ket_luan": "0 polygon; cac anh nhom dac biet duoc giu trong needs_review, khong tu gan nhan."
+  },
+  "sign": {
+    "polygon": 9,
+    "ket_luan": "COCO stop sign khong dai dien cho moi bien bao; can D kiem tra."
+  },
+  "rider": {
+    "so_mask_gop_heuristic": 506,
+    "ket_luan": "Chỉ là heuristic bbox overlap; cần overlay/D kiểm tra, không coi là semantic review hoàn tất."
+  },
+  "zip_goc": {
+    "nguoi_1": {
+      "thu_muc": "nguoi_1",
+      "zip": "data\\review\\team45_600_ai\\nguoi_1_done_DRAFT.zip",
+      "anh_ky_vong": 120,
+      "loi": [],
+      "anh_zip": 120,
+      "label_zip": 120,
+      "trang_thai": "DAT"
+    },
+    "nguoi_2": {
+      "thu_muc": "nguoi_2",
+      "zip": "data\\review\\team45_600_ai\\nguoi_2_done_DRAFT.zip",
+      "anh_ky_vong": 120,
+      "loi": [],
+      "anh_zip": 120,
+      "label_zip": 120,
+      "trang_thai": "DAT"
+    },
+    "nguoi_3": {
+      "thu_muc": "nguoi_3",
+      "zip": "data\\review\\team45_600_ai\\nguoi_3_done_DRAFT.zip",
+      "anh_ky_vong": 120,
+      "loi": [],
+      "anh_zip": 120,
+      "label_zip": 120,
+      "trang_thai": "DAT"
+    },
+    "nguoi_4": {
+      "thu_muc": "nguoi_4",
+      "zip": "data\\review\\team45_600_ai\\nguoi_4_done_DRAFT.zip",
+      "anh_ky_vong": 120,
+      "loi": [],
+      "anh_zip": 120,
+      "label_zip": 120,
+      "trang_thai": "DAT"
+    },
+    "nguoi_5": {
+      "thu_muc": "nguoi_5",
+      "zip": "data\\review\\team45_600_ai\\nguoi_5_done_DRAFT.zip",
+      "anh_ky_vong": 120,
+      "loi": [],
+      "anh_zip": 120,
+      "label_zip": 120,
+      "trang_thai": "DAT"
+    }
+  },
+  "zip_v2": {
+    "nguoi_1": {
+      "tep": "data\\review\\team45_600_ai\\nguoi_1_done_DRAFT_v2.zip",
+      "anh": 120,
+      "label": 120,
+      "zip_hong": null,
+      "trang_thai": "DRAFT_CAN_D_DUYET"
+    },
+    "nguoi_2": {
+      "tep": "data\\review\\team45_600_ai\\nguoi_2_done_DRAFT_v2.zip",
+      "anh": 120,
+      "label": 120,
+      "zip_hong": null,
+      "trang_thai": "DRAFT_CAN_D_DUYET"
+    },
+    "nguoi_3": {
+      "tep": "data\\review\\team45_600_ai\\nguoi_3_done_DRAFT_v2.zip",
+      "anh": 120,
+      "label": 120,
+      "zip_hong": null,
+      "trang_thai": "DRAFT_CAN_D_DUYET"
+    },
+    "nguoi_4": {
+      "tep": "data\\review\\team45_600_ai\\nguoi_4_done_DRAFT_v2.zip",
+      "anh": 120,
+      "label": 120,
+      "zip_hong": null,
+      "trang_thai": "DRAFT_CAN_D_DUYET"
+    },
+    "nguoi_5": {
+      "tep": "data\\review\\team45_600_ai\\nguoi_5_done_DRAFT_v2.zip",
+      "anh": 120,
+      "label": 120,
+      "zip_hong": null,
+      "trang_thai": "DRAFT_CAN_D_DUYET"
+    }
+  },
+  "audit_trail": "data\\review\\team45_600_ai\\audit_trail_v2.csv",
+  "license": {
+    "anh": "600/600 co nguon va tac_gia_giay_phep trong danh_sach.csv",
+    "model_source": "https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n-seg.pt",
+    "model_license": "AGPL-3.0 theo trang license chinh thuc cua Ultralytics; dung trong du an dong/thuong mai can Enterprise License hoac tuan thu nghia vu AGPL-3.0.",
+    "model_license_source": "https://www.ultralytics.com/license"
+  },
+  "trang_thai": {
+    "AI_generated": "DA_CO",
+    "programmatic_QC": "DA_HOAN_THANH",
+    "semantic_visual_inspection": "CHUA_THUC_HIEN_TOAN_BO",
+    "D_approval": "CHUA_CO"
+  },
+  "con_lai": [
+    "D duyệt/cập nhật mask cho 9 ảnh rỗng có đối tượng hiển nhiên.",
+    "D kiểm tra semantic toàn bộ, ưu tiên Other vehicle, Sign và 506 mask rider ghép heuristic.",
+    "Xác nhận điều kiện AGPL-3.0 hoặc Enterprise License trước khi sử dụng/triển khai ngoài phạm vi phù hợp."
+  ]
+}

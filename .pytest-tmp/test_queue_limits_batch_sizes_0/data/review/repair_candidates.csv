@@ -1,0 +1,2 @@
+﻿image_name,source_dataset,source_split,image_path,label_path,issue_type,label_line,source_class_id,source_class_name,action_note,repair_status
+biker.jpg,Vietnam Traffic 5Classes v1,valid,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_queue_limits_batch_sizes_0\vt\valid\images\biker.jpg,D:\hackathon\robotaxi-data-centric\.pytest-tmp\test_queue_limits_batch_sizes_0\vt\valid\labels\biker.txt,missing_or_incomplete_mask_visual_check,,,,"cần người so sánh toàn ảnh với mọi mask; đây là yêu cầu kiểm tra, không phải phát hiện thiếu mask",PENDING_HUMAN_REVIEW

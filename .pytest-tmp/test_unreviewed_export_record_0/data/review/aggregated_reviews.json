@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T14:36:37.284066+00:00",
+  "records": [
+    {
+      "image_id": "Dataset|train|a.jpg",
+      "source_dataset": "Dataset",
+      "source_split": "train",
+      "image_name": "a.jpg",
+      "status": "MANUAL_REVIEW",
+      "reviewer_selected_status": "MANUAL_REVIEW",
+      "reviewed": false,
+      "review_count": 0,
+      "reviewers": [],
+      "export_records": [
+        {
+          "reviewer": "",
+          "reviewed_at": "",
+          "reviewed_timestamp_valid": false,
+          "qc_status": "MANUAL_REVIEW",
+          "review_notes": "",
+          "issue_flags": [],
+          "image_completeness_checked": false,
+          "polygon_quality_checked": false,
+          "class_mapping_checked": false,
+          "issue_flags_checked": false,
+          "instance_mappings": {},
+          "source_file": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_unreviewed_export_record_0\\exports\\a.json"
+        }
+      ],
+      "conflict": false,
+      "safe_gate_passed": false,
+      "safe_gate_reasons": [],
+      "instance_mappings": {}
+    }
+  ],
+  "orphan_export_records": []
+}

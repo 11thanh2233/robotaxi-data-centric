@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoboTaxi · Human Data Review</title>
+  <style>
+    :root { color-scheme: dark; --bg:#10141b; --panel:#1a202a; --line:#303a48; --text:#edf2f8; --muted:#aab5c3; --accent:#58a6ff; --green:#2ea043; --yellow:#d29922; --red:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif; }
+    button,select,input,textarea { font:inherit; color:inherit; background:#222b37; border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+    button { cursor:pointer; } button:hover { border-color:var(--accent); }
+    header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 16px; background:#141a22f2; border-bottom:1px solid var(--line); }
+    header h1 { font-size:17px; margin:0 auto 0 0; } .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    main { display:grid; grid-template-columns:minmax(245px,310px) minmax(0,1fr); gap:14px; padding:14px; }
+    aside,.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+    aside { padding:12px; align-self:start; position:sticky; top:76px; max-height:calc(100vh - 90px); overflow:auto; }
+    .filters { display:grid; gap:8px; margin-bottom:12px; } .filters input,.filters select { width:100%; }
+    #imageList { display:grid; gap:6px; } .image-row { width:100%; text-align:left; display:block; padding:8px; overflow-wrap:anywhere; }
+    .image-row.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+    .image-row small { display:block; color:var(--muted); margin-top:3px; }
+    .layout { min-width:0; display:grid; gap:12px; }
+    .panel { padding:12px; } .meta { display:flex; flex-wrap:wrap; gap:8px 16px; color:var(--muted); overflow-wrap:anywhere; }
+    .meta strong { color:var(--text); } .badge { border-radius:999px; border:1px solid var(--line); padding:2px 9px; }
+    .badge.MANUAL_REVIEW { color:#ffd866; } .badge.SAFE { color:#7ee787; } .badge.EXCLUDE { color:#ff8e8e; }
+    .viewer { background:#090c11; border-radius:7px; min-height:240px; max-height:72vh; overflow:auto; text-align:center; }
+    .canvas-wrap { position:relative; display:inline-block; line-height:0; transform-origin:top left; }
+    #sourceImage { display:block; max-width:min(100%,1500px); max-height:68vh; object-fit:contain; }
+    #overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+    .legend,.flags,.warnings { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .tag { border:1px solid var(--line); border-radius:5px; padding:3px 7px; color:#d8e2ef; }
+    .warning { color:#ffd866; border-color:#785a13; } .error { color:#ff9994; border-color:#78332f; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .controls label { display:grid; gap:4px; color:var(--muted); } .checks { display:flex; gap:14px; flex-wrap:wrap; margin:10px 0; }
+    .checks label { display:flex; align-items:center; gap:6px; } input[type=checkbox] { accent-color:var(--accent); }
+    textarea { width:100%; min-height:80px; resize:vertical; } .instance-list { display:grid; gap:7px; margin-top:10px; }
+    .instance { display:grid; grid-template-columns:minmax(170px,1fr) minmax(180px,250px); gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:7px; }
+    .instance select { width:100%; } .subtle { color:var(--muted); } .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .status-actions button[data-status="SAFE"] { border-color:#287a38; } .status-actions button[data-status="EXCLUDE"] { border-color:#8b3835; }
+    .active-status { outline:2px solid var(--accent); } .hidden { display:none!important; }
+    @media(max-width:850px) { main { grid-template-columns:1fr; } aside { position:static; max-height:35vh; } .instance { grid-template-columns:1fr; } header { position:static; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Human-in-the-loop · RoboTaxi</h1>
+  <div class="toolbar">
+    <label>Batch <select id="batchSelect"><option value="">Tất cả batch</option></select></label>
+    <button id="exportBtn" type="button">Xuất JSON</button>
+    <button id="importBtn" type="button">Nhập JSON</button>
+    <input id="importFile" class="hidden" type="file" accept="application/json,.json">
+    <button id="csvBtn" type="button">Xuất CSV</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <div id="loadMessage" class="subtle">Đang tải queue…</div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Tìm tên ảnh / cờ…">
+      <select id="statusFilter"><option value="">Mọi trạng thái</option><option>MANUAL_REVIEW</option><option>SAFE</option><option>EXCLUDE</option></select>
+      <select id="sourceFilter"><option value="">Mọi nguồn</option></select>
+      <div id="counts" class="subtle"></div>
+    </div>
+    <div id="imageList"></div>
+  </aside>
+  <section class="layout">
+    <article class="panel">
+      <div id="title" class="meta">Chọn ảnh để bắt đầu.</div>
+      <div class="viewer" id="viewer"><div class="canvas-wrap"><img id="sourceImage" alt="Ảnh review"><svg id="overlay" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div></div>
+      <div class="controls" style="margin-top:8px">
+        <button id="zoomOut" type="button">−</button><button id="zoomReset" type="button">100%</button><button id="zoomIn" type="button">+</button>
+        <span class="subtle">Cuộn để xem phần ảnh phóng to; overlay giữ đúng tỉ lệ ảnh.</span>
+      </div>
+      <div id="legend" class="legend"></div>
+      <div id="flags" class="flags"></div>
+      <div id="warnings" class="warnings"></div>
+    </article>
+    <article class="panel">
+      <div class="controls">
+        <label>Reviewer * <input id="reviewer" autocomplete="name" placeholder="Nhập tên người duyệt" required></label>
+        <label>Trạng thái <span id="statusBadge" class="badge MANUAL_REVIEW">MANUAL_REVIEW</span></label>
+      </div>
+      <div class="checks">
+        <label><input id="completeCheck" type="checkbox"> Đã kiểm tra độ đầy đủ ảnh/mask</label>
+        <label><input id="polygonCheck" type="checkbox"> Đã kiểm tra chất lượng polygon</label>
+        <label><input id="mappingCheck" type="checkbox"> Đã kiểm tra mapping class</label>
+        <label><input id="issuesCheck" type="checkbox"> Đã rà soát/ghi rõ cách xử lý mọi cờ lỗi</label>
+      </div>
+      <h3>Instance và class nguồn/đích</h3>
+      <p class="subtle">Giữ nguyên ID nguồn hiển thị. Việc map Motorcycle/Motorcyclist, Bicycle/Cyclist và Person/Pedestrian phải do reviewer xác nhận theo quy tắc cuộc thi. Không chọn được class chắc chắn thì để “Chưa rõ”.</p>
+      <div id="instances" class="instance-list"></div>
+      <h3>Ghi chú / lý do</h3>
+      <textarea id="notes" placeholder="Ghi rõ lý do SAFE, EXCLUDE hoặc điểm cần xem lại…"></textarea>
+      <div class="actions status-actions" style="margin-top:10px">
+        <button type="button" data-status="MANUAL_REVIEW">MANUAL_REVIEW</button>
+        <button type="button" data-status="SAFE">SAFE</button>
+        <button type="button" data-status="EXCLUDE">EXCLUDE</button>
+        <button id="saveDraftBtn" type="button">Lưu thông tin (chưa xác nhận trạng thái)</button>
+        <button id="prevBtn" type="button">← Ảnh trước</button><button id="nextBtn" type="button">Ảnh tiếp →</button>
+      </div>
+      <p class="subtle">Reviewer là bắt buộc trước khi chọn bất kỳ trạng thái review nào. Các thay đổi nháp có thể lưu mà không tạo reviewed_at. Chọn trạng thái sẽ ghi reviewed_at UTC. SAFE chỉ lưu sau khi đủ xác nhận, ghi chú và mapping hợp lệ cho mọi instance; nếu còn nghi ngờ, giữ MANUAL_REVIEW.</p>
+    </article>
+  </section>
+</main>
+<script src="../../data/review/review_queue.js"></script>
+<script src="review_state.js"></script>
+<script>
+(() => {
+  'use strict';
+  const CLASS_COLORS = ['#ffdf5d','#54a9ff','#50c878','#b38bfa','#ff78b5','#f0883e','#79c0ff','#ffa657','#f85149','#a5d6ff','#d2a8ff'];
+  const TARGETS = ['Car','Bus','Truck','Other vehicle','Motorcycle','Motorcyclist','Bicycle','Cyclist','Pedestrian','Sign','Traffic light'];
+  const ReviewState = window.HumanReviewState;
+  const byId = id => document.getElementById(id);
+  const data = window.HUMAN_REVIEW_DATA;
+  let images = data && Array.isArray(data.images) ? data.images : [];
+  let state = {items:{},reviewerIdentity:''};
+  let visible = [];
+  let currentId = '';
+  let zoom = 1;
+
+  const imageId = item => ReviewState.imageId(item);
+  function record(item) {
+    const id=imageId(item);
+    if (!state.items[id]) state.items[id]=ReviewState.emptyRecord(item);
+    return state.items[id];
+  }
+  function persist() {
+    try { ReviewState.save(localStorage,state,state.reviewerIdentity); return true; }
+    catch(error) { byId('loadMessage').textContent='Không lưu được localStorage: '+error.message; return false; }
+  }
+  function markDirty() { if(currentId) { syncFormToState(); persist(); renderList(); renderTitle(); } }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function makeOptions(selected) {
+    return '<option value="">Chưa rõ / chưa map</option>' + TARGETS.map((n,i)=>`<option value="${i}" ${String(selected)===String(i)?'selected':''}>${i} ${esc(n)}</option>`).join('');
+  }
+  function initFilters() {
+    const batches=[...new Set(images.map(x=>x.batch_id))].sort();
+    batches.forEach(x=>byId('batchSelect').insertAdjacentHTML('beforeend',`<option>${esc(x)}</option>`));
+    [...new Set(images.map(x=>x.source_dataset))].sort().forEach(x=>byId('sourceFilter').insertAdjacentHTML('beforeend',`<option>${esc(x)}</option>`));
+  }
+  function matches(item) {
+    const r=record(item), q=byId('search').value.trim().toLowerCase();
+    return (!byId('batchSelect').value || item.batch_id===byId('batchSelect').value)
+      && (!byId('statusFilter').value || r.qc_status===byId('statusFilter').value)
+      && (!byId('sourceFilter').value || item.source_dataset===byId('sourceFilter').value)
+      && (!q || (item.image_name+' '+(item.issue_flags||[]).join(' ')).toLowerCase().includes(q));
+  }
+  function renderList() {
+    visible=images.filter(matches);
+    const counts={MANUAL_REVIEW:0,SAFE:0,EXCLUDE:0};
+    images.forEach(x=>counts[record(x).qc_status]=(counts[record(x).qc_status]||0)+1);
+    byId('counts').textContent=`${visible.length}/${images.length} ảnh · MANUAL_REVIEW ${counts.MANUAL_REVIEW} · SAFE ${counts.SAFE} · EXCLUDE ${counts.EXCLUDE}`;
+    byId('imageList').innerHTML=visible.map(item=>{
+      const id=imageId(item), r=record(item);
+      return `<button class="image-row ${id===currentId?'active':''}" data-id="${esc(id)}" type="button">${esc(item.image_name)}<small>${esc(item.batch_id)} · ${esc(item.source_dataset)} · ${esc(item.source_split)} · ${esc(r.qc_status)}</small></button>`;
+    }).join('');
+    byId('imageList').querySelectorAll('[data-id]').forEach(button=>button.addEventListener('click',()=>selectImage(button.dataset.id)));
+  }
+  function renderTitle() {
+    const item=images.find(x=>imageId(x)===currentId);
+    if(!item) { byId('title').textContent='Chọn ảnh để bắt đầu.'; return; }
+    const r=record(item);
+    byId('title').innerHTML=`<strong>${esc(item.image_name)}</strong><span>${esc(item.batch_id)}</span><span>${esc(item.source_dataset)} / ${esc(item.source_split)}</span><span>${item.width||'?'}×${item.height||'?'}</span><span class="badge ${esc(r.qc_status)}">${esc(r.qc_status)}</span><span>Đã lưu: ${esc(r.reviewed_at||'chưa duyệt')}</span>`;
+  }
+  function renderOverlay(item) {
+    const svg=byId('overlay');
+    svg.setAttribute('viewBox','0 0 1 1');
+    svg.innerHTML=(item.instances||[]).filter(x=>x.points&&x.points.length>=3).map((instance,index)=>{
+      const color=CLASS_COLORS[Number(instance.source_class_id)%CLASS_COLORS.length];
+      const points=instance.points.map(p=>`${p[0]},${p[1]}`).join(' ');
+      const label=`src ${instance.source_class_id} ${instance.source_class_name} · target ${instance.target_class_id??'?' } ${instance.target_class_name||'chưa rõ'}`;
+      return `<polygon points="${points}" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width=".0025" vector-effect="non-scaling-stroke"><title>${esc(label)}</title></polygon>`;
+    }).join('');
+    const present=[...new Set((item.instances||[]).map(x=>x.source_class_id))].sort((a,b)=>a-b);
+    byId('legend').innerHTML=present.map(id=>`<span class="tag" style="border-color:${CLASS_COLORS[id%CLASS_COLORS.length]}">ID nguồn ${id}: ${esc(item.source_class_names[id])}</span>`).join('') || '<span class="subtle">Không có polygon hợp lệ để overlay.</span>';
+  }
+  function renderIssues(item) {
+    byId('flags').innerHTML=(item.issue_flags||[]).map(x=>`<span class="tag ${/self_intersection|out_of_range|invalid|box|zero_area|fewer/.test(x)?'error':'warning'}">${esc(x)}</span>`).join('');
+    const warnings=[];
+    if(item.exact_duplicate_group) warnings.push(`<span class="tag warning">Exact duplicate group: ${esc(item.exact_duplicate_group)} (đã chỉ giữ một đại diện trong queue)</span>`);
+    (item.near_duplicate_warnings||[]).forEach(w=>warnings.push(`<span class="tag warning">Near-duplicate: ${esc(w.image_name)} · ${esc(w.source_split)} · d=${esc(w.hamming_distance)}${w.in_review_queue?' · có trong queue':''}</span>`));
+    if((item.near_duplicate_warning_count||0)>(item.near_duplicate_warnings||[]).length) warnings.push(`<span class="tag warning">Còn ${item.near_duplicate_warning_count-item.near_duplicate_warnings.length} near-duplicate cảnh báo khác (danh sách rút gọn).</span>`);
+    byId('warnings').innerHTML=warnings.join('') || '<span class="subtle">Không có duplicate warning đã biết.</span>';
+  }
+  function renderInstances(item) {
+    const r=record(item);
+    byId('instances').innerHTML=(item.instances||[]).map((ins,index)=>{
+      const m=r.instance_mappings[String(ins.line)]||{};
+      return `<div class="instance"><div><strong>Line ${ins.line} · source ID ${ins.source_class_id}: ${esc(ins.source_class_name)}</strong><br><small class="subtle">${ins.points.length} điểm polygon${ins.points.length<3?' · hình học cần kiểm tra':''}</small></div><label>Target class ID / tên<select data-instance="${index}">${makeOptions(m.target_class_id)}</select></label></div>`;
+    }).join('') || '<p class="subtle">Không đọc được instance nào — cần kiểm tra ảnh và nhãn gốc.</p>';
+    byId('instances').querySelectorAll('[data-instance]').forEach(select=>select.addEventListener('change',()=>{
+      const ins=item.instances[Number(select.dataset.instance)], mapping=r.instance_mappings[String(ins.line)]||{};
+      mapping.target_class_id=select.value===''?null:Number(select.value);
+      mapping.target_class_name=select.value===''?'':TARGETS[Number(select.value)];
+      r.instance_mappings[String(ins.line)]=mapping; markDirty();
+    }));
+  }
+  function syncFormToState() {
+    const item=images.find(x=>imageId(x)===currentId); if(!item)return;
+    const r=record(item);
+    r.reviewer=byId('reviewer').value.trim();
+    state.reviewerIdentity=r.reviewer;
+    r.image_completeness_checked=byId('completeCheck').checked;
+    r.polygon_quality_checked=byId('polygonCheck').checked;
+    r.class_mapping_checked=byId('mappingCheck').checked;
+    r.issue_flags_checked=byId('issuesCheck').checked;
+    r.review_notes=byId('notes').value;
+  }
+  function showImage(id) {
+    currentId=id; zoom=1;
+    const item=images.find(x=>imageId(x)===id); if(!item)return;
+    const r=record(item);
+    byId('reviewer').value=r.reviewer||state.reviewerIdentity||'';
+    byId('completeCheck').checked=!!r.image_completeness_checked;
+    byId('polygonCheck').checked=!!r.polygon_quality_checked;
+    byId('mappingCheck').checked=!!r.class_mapping_checked;
+    byId('issuesCheck').checked=!!r.issue_flags_checked;
+    byId('notes').value=r.review_notes||'';
+    const image=byId('sourceImage');
+    image.src=item.review_image_path;
+    image.alt=item.image_name;
+    image.onerror=()=>{ byId('warnings').insertAdjacentHTML('beforeend','<span class="tag error">Không tải được ảnh local. Kiểm tra data/review/assets và mở trang từ đúng repo.</span>'); };
+    renderOverlay(item); renderIssues(item); renderInstances(item); renderList(); renderTitle(); renderStatusButtons(); applyZoom();
+  }
+  function selectImage(id) { syncFormToState(); persist(); showImage(id); }
+  function applyZoom() {
+    const image=byId('sourceImage');
+    image.style.maxWidth=zoom>1?'none':'min(100%, 1500px)';
+    image.style.width=zoom>1?`${Math.round(zoom*100)}%`:'';
+    byId('zoomReset').textContent=`${Math.round(zoom*100)}%`;
+  }
+  function chooseStatus(status) {
+    const item=images.find(x=>imageId(x)===currentId); if(!item)return;
+    syncFormToState(); const r=record(item);
+    try { ReviewState.confirmStatus(item,r,status); }
+    catch(error) { alert(error.message); byId('reviewer').focus(); return; }
+    persist(); renderList(); renderTitle(); renderStatusButtons();
+  }
+  function saveDraft() { syncFormToState(); persist(); renderList(); renderTitle(); }
+  function renderStatusButtons() {
+    const item=images.find(x=>imageId(x)===currentId); if(!item)return;
+    const status=record(item).qc_status;
+    document.querySelectorAll('[data-status]').forEach(b=>b.classList.toggle('active-status',b.dataset.status===status));
+    byId('statusBadge').textContent=status; byId('statusBadge').className='badge '+status;
+  }
+  function exportJSON() {
+    syncFormToState(); persist();
+    const exportedAt=new Date().toISOString();
+    const payload=ReviewState.exportPayload(state,exportedAt);
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    download(blob,`human_review_export_${exportedAt.replace(/[:.]/g,'-')}.json`);
+  }
+  function download(blob,name) { const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+  function exportCSV() {
+    syncFormToState(); persist();
+    const fields=['batch_id','image_path','source','class_distribution','issue_flags','duplicate_group','qc_status','reviewer','reviewed_at','image_name','source_dataset','source_split','image_completeness_checked','polygon_quality_checked','class_mapping_checked','issue_flags_checked','review_notes'];
+    const quote=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+    const rows=[fields.map(quote).join(',')];
+    images.forEach(item=>{const r=record(item);const values={...item,...r,batch_id:item.batch_id,image_path:item.source_image_path,source:item.source_dataset,class_distribution:JSON.stringify(item.source_class_distribution),issue_flags:(item.issue_flags||[]).join(';'),duplicate_group:item.exact_duplicate_group||''};rows.push(fields.map(k=>quote(values[k])).join(','));});
+    download(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),'human_review_status.csv');
+  }
+  byId('importBtn').addEventListener('click',()=>byId('importFile').click());
+  byId('importFile').addEventListener('change',async event=>{
+    const file=event.target.files[0]; if(!file)return;
+    try {
+      const parsed=JSON.parse(await file.text());
+      const merged=ReviewState.mergeImport(state,parsed); state=merged.state; persist(); renderList();
+      if(currentId)showImage(currentId);
+      alert(`Đã nhập ${merged.imported} record; bỏ qua ${merged.rejected} record sai schema hoặc image ID.`);
+    }
+    catch(error) { alert('JSON không hợp lệ: '+error.message); }
+    event.target.value='';
+  });
+  ['batchSelect','statusFilter','sourceFilter','search'].forEach(id=>byId(id).addEventListener('input',renderList));
+  ['completeCheck','polygonCheck','mappingCheck','issuesCheck'].forEach(id=>byId(id).addEventListener('change',markDirty));
+  byId('reviewer').addEventListener('input',markDirty);
+  byId('reviewer').addEventListener('change',markDirty);
+  byId('notes').addEventListener('change',markDirty);
+  byId('notes').addEventListener('input',()=>{clearTimeout(window._saveTimer);window._saveTimer=setTimeout(markDirty,250);});
+  byId('saveDraftBtn').addEventListener('click',saveDraft);
+  document.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>chooseStatus(b.dataset.status)));
+  byId('exportBtn').addEventListener('click',exportJSON); byId('csvBtn').addEventListener('click',exportCSV);
+  byId('prevBtn').addEventListener('click',()=>move(-1)); byId('nextBtn').addEventListener('click',()=>move(1));
+  function move(delta) { const index=visible.findIndex(x=>imageId(x)===currentId); if(index<0)return; const next=visible[Math.max(0,Math.min(visible.length-1,index+delta))]; if(next)selectImage(imageId(next)); }
+  byId('zoomIn').addEventListener('click',()=>{zoom=Math.min(4,zoom+.25);applyZoom();});
+  byId('zoomOut').addEventListener('click',()=>{zoom=Math.max(.5,zoom-.25);applyZoom();});
+  byId('zoomReset').addEventListener('click',()=>{zoom=1;applyZoom();});
+  window.addEventListener('beforeunload',()=>{syncFormToState();persist();});
+
+  if(!data || !images.length) {
+    byId('loadMessage').textContent='Chưa tải được review_queue.js. Chạy scripts/build_human_review_queue.py rồi mở lại trang từ repo.';
+    return;
+  }
+  state=ReviewState.load(localStorage,images);
+  // Merge browser persistence into current queue; new records stay MANUAL_REVIEW.
+  images.forEach(item=>record(item));
+  initFilters(); renderList();
+  byId('loadMessage').textContent='Offline · dữ liệu local · quyết định do người duyệt';
+  if(images.length)showImage(imageId(images[0]));
+  renderStatusButtons();
+})();
+</script>
+</body>
+</html>

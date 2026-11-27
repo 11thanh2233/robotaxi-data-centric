@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "status": "blocked_before_training",
+  "date": "2026-11-27",
+  "timezone": "Asia/Saigon",
+  "repository": {
+    "path": "D:\\hackathon\\robotaxi-data-centric",
+    "branch_initial": "thanhQuang",
+    "branch_final": "thanhQuang",
+    "remote": "https://github.com/11thanh2233/robotaxi-data-centric.git",
+    "initial_status": "clean",
+    "final_status": "new report/, scripts/, tests/test_prepare_vietnam.py; processed data ignored by .gitignore",
+    "committed": false,
+    "pushed": false,
+    "notebook_modified": false,
+    "raw_data_modified": false
+  },
+  "dataset": {
+    "source_path": "D:\\yolo11-main\\yolo11-main\\datasets\\vietnam-seg-review-100",
+    "processed_path": "data/processed/thanhquang_vietnam100",
+    "audit_path": "report/individual/vietnam100_audit.json",
+    "images": 100,
+    "labels": 100,
+    "paired_images": 100,
+    "polygons": 540,
+    "source_instance_counts": {"car": 179, "truck": 110, "bus": 26, "motorcycle": 225},
+    "source_images_per_class": {"car": 70, "truck": 59, "bus": 19, "motorcycle": 51},
+    "self_intersecting_polygons": 28,
+    "small_masks_below_64_at_640": 25,
+    "exact_duplicate_groups": 0,
+    "near_duplicate_check": "not_run",
+    "manual_review_motorcycle_instances": 225,
+    "training_images_written": 44,
+    "excluded_images_for_review_or_polygon_issues": 56,
+    "safe_target_instance_counts": {"Car": 75, "Bus": 9, "Truck": 54, "Other vehicle": 0, "Motorcycle": 0, "Motorcyclist": 0, "Bicycle": 0, "Cyclist": 0, "Pedestrian": 0, "Sign": 0, "Traffic light": 0},
+    "team_train_validation_split": "not_run; TEAM_ID not provided",
+    "dataset_zip": null
+  },
+  "class_mapping": {
+    "0": {"source": "car", "target_id": 0, "target": "Car", "status": "mapped if polygon valid and image has no unresolved annotations"},
+    "1": {"source": "truck", "target_id": 2, "target": "Truck", "status": "mapped provisionally; truck/Other vehicle and pickup policy needs human review"},
+    "2": {"source": "bus", "target_id": 1, "target": "Bus", "status": "mapped if polygon valid and image has no unresolved annotations"},
+    "3": {"source": "motorcycle", "target_id": null, "target": null, "status": "manual review required; excluded from processed training set"}
+  },
+  "public_datasets": {
+    "csv": "report/dataset_sources.csv",
+    "used_images": 0,
+    "preferred_candidate": {"name": "Vietnam Traffic 5Classes Roboflow v1", "total_images": 13792, "license": "CC BY 4.0", "annotation": "instance segmentation task; exported label format not independently inspected", "status": "not downloaded; manual authenticated export may be required"},
+    "other_candidates": ["BDD100K", "COCO 2017 Instances", "Mapillary Vistas"]
+  },
+  "training": {
+    "started": false,
+    "team_id": -1,
+    "python": "3.11.9",
+    "required_python": "3.12.16",
+    "gpu": "NVIDIA GeForce RTX 3050 4 GB",
+    "ultralytics_installed": false,
+    "reason": ["TEAM_ID missing", "dataset has only three usable target classes and Bus has 9 instances", "28 polygons need review", "Python/dependencies do not match notebook runtime; package installation blocked by network sandbox"],
+    "checkpoint": null,
+    "validation_map": null
+  },
+  "submission": {"onnx": null, "zip": null, "self_check": "not run", "submitted": false},
+  "tests": {
+    "command_new_tests": "python -m pytest -q tests/test_prepare_vietnam.py",
+    "new_tests": "6 passed",
+    "command_full_suite": "python -m pytest -q",
+    "full_suite": "collection failed: NumPy and Pillow are not installed; dependency install was network-blocked"
+  },
+  "artifacts": [
+    "scripts/prepare_vietnam_seg_review_100.py",
+    "tests/test_prepare_vietnam.py",
+    "report/dataset_sources.csv",
+    "report/individual/thanhquang_codex_handoff.md",
+    "report/individual/thanhquang_codex_handoff.json",
+    "report/individual/vietnam100_audit.json",
+    "report/individual/vietnam100_manual_review.csv",
+    "report/individual/vietnam100_polygon_issues.csv",
+    "report/individual/vietnam100_small_masks.csv",
+    "report/individual/vietnam100_source_distribution.svg",
+    "data/processed/thanhquang_vietnam100/data.yaml",
+    "data/processed/thanhquang_vietnam100/manifest.json",
+    "data/processed/thanhquang_vietnam100/class_distribution.svg",
+    "data/processed/thanhquang_vietnam100/polygon_contact_sheet.html"
+  ],
+  "visual_review": {"contact_sheet_created": true, "contact_sheet_opened": false, "reason": "in-app browser was unavailable"},
+  "next_actions": [
+    "Get the competition-issued TEAM_ID and approved dataset location",
+    "Human-review 225 motorcycle instances and 28 self-intersection polygons; confirm truck/pickup mapping",
+    "Add the missing competition classes from licensed instance-segmentation sources",
+    "Run the official notebook in its pinned Python/Ultralytics GPU environment with the official TEAM_ID split"
+  ]
+}

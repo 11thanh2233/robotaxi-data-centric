@@ -1,0 +1,217 @@
+{
+  "date": "2026-11-27",
+  "timezone": "Asia/Saigon",
+  "repository": "D:\\hackathon\\robotaxi-data-centric",
+  "branch": "thanhQuang",
+  "source_root": "D:\\Vietnam-Traffic-5Classes.v1i.yolo26",
+  "audit": {
+    "source_root": "D:\\Vietnam-Traffic-5Classes.v1i.yolo26",
+    "data_yaml": "D:\\Vietnam-Traffic-5Classes.v1i.yolo26\\data.yaml",
+    "source_class_names_in_id_order": [
+      "Bicycle",
+      "Bus",
+      "Car",
+      "Motorbike",
+      "Person"
+    ],
+    "declared_images": 13792,
+    "actual_images": 13792,
+    "actual_labels": 13792,
+    "split_summary": {
+      "train": {
+        "images": 10094,
+        "labels": 10094,
+        "qc": {
+          "MANUAL_REVIEW": 9112,
+          "EXCLUDE": 982
+        },
+        "class_instances": {
+          "Bicycle": 5617,
+          "Bus": 1868,
+          "Car": 52309,
+          "Motorbike": 15251,
+          "Person": 47927
+        }
+      },
+      "valid": {
+        "images": 2565,
+        "labels": 2565,
+        "qc": {
+          "MANUAL_REVIEW": 2373,
+          "EXCLUDE": 192
+        },
+        "class_instances": {
+          "Bicycle": 1740,
+          "Bus": 459,
+          "Car": 11226,
+          "Motorbike": 3280,
+          "Person": 12282
+        }
+      },
+      "test": {
+        "images": 1133,
+        "labels": 1133,
+        "qc": {
+          "EXCLUDE": 1133
+        },
+        "class_instances": {
+          "Bicycle": 340,
+          "Bus": 248,
+          "Car": 4652,
+          "Motorbike": 2573,
+          "Person": 4993
+        }
+      }
+    },
+    "label_or_polygon_lines": 164765,
+    "source_instances": {
+      "Bicycle": 7697,
+      "Bus": 2575,
+      "Car": 68187,
+      "Motorbike": 21104,
+      "Person": 65202
+    },
+    "coordinate_format": "YOLO polygon candidate; every non-empty line validated for class, even xy list, >=3 points and normalized coordinates; bbox-only lines rejected",
+    "polygon_issue_lines": 2190,
+    "small_masks_below_64_at_640": 18642,
+    "sha256_duplicate_groups": 2458,
+    "near_duplicate_pairs_dhash_le_4": 45905,
+    "image_decode_failures": 0,
+    "decode_hash_audit_provided": true,
+    "human_visual_review_completed": false,
+    "qc_counts": {
+      "MANUAL_REVIEW": 11485,
+      "EXCLUDE": 2307
+    },
+    "mapping": {
+      "Car": {
+        "source_id": 2,
+        "target_id": 0,
+        "policy": "candidate direct mapping; image-level visual completeness still requires human approval"
+      },
+      "Bus": {
+        "source_id": 1,
+        "target_id": 1,
+        "policy": "candidate direct mapping; verify instance and image completeness"
+      },
+      "Bicycle": {
+        "source_id": 0,
+        "target_id": null,
+        "policy": "manual review; bare bicycle vs cyclist mask unresolved"
+      },
+      "Motorbike": {
+        "source_id": 3,
+        "target_id": null,
+        "policy": "manual review; bare motorcycle vs motorcyclist scope unresolved"
+      },
+      "Person": {
+        "source_id": 4,
+        "target_id": null,
+        "policy": "manual review; rider/cyclist versus independent pedestrian unresolved"
+      },
+      "Truck": {
+        "source_id": null,
+        "target_id": null,
+        "policy": "not annotated"
+      },
+      "Other vehicle": {
+        "source_id": null,
+        "target_id": null,
+        "policy": "not annotated"
+      },
+      "Sign": {
+        "source_id": null,
+        "target_id": null,
+        "policy": "not annotated"
+      },
+      "Traffic light": {
+        "source_id": null,
+        "target_id": null,
+        "policy": "not annotated"
+      }
+    },
+    "artifacts": {
+      "class_distribution": "report/individual/vietnamtraffic_class_distribution.csv",
+      "polygon_issues": "report/individual/vietnamtraffic_polygon_issues.csv",
+      "small_masks": "report/individual/vietnamtraffic_small_masks.csv",
+      "duplicates": "report/individual/vietnamtraffic_duplicate_images.csv",
+      "manual_review": "report/individual/vietnamtraffic_manual_review.csv",
+      "image_qc": "report/individual/vietnamtraffic_image_qc.csv",
+      "decode_hashes": "report/individual/vietnamtraffic_image_decode_hashes.csv",
+      "contact_sheets": "report/individual/vietnamtraffic_contact_sheets/index.html"
+    },
+    "contact_sheet_groups": {
+      "Person-only annotations (not visually confirmed independent)": 6541,
+      "General image completeness review": 2127,
+      "Bicycle + Person": 2779,
+      "Polygon errors or small masks": 4755,
+      "Motorbike without Person annotation": 977,
+      "Bicycle without Person annotation": 222,
+      "Motorbike + Person": 1340,
+      "Crowded annotations (>=20 instances)": 2756
+    },
+    "polygon_issue_types": {
+      "self_intersection": 971,
+      "detection_box_not_polygon": 1207,
+      "coordinate_out_of_range": 12
+    }
+  },
+  "combined": {
+    "source_images_safe": {},
+    "source_test_images_excluded": 1133,
+    "safe_images": 0,
+    "class_instances": {
+      "Car": 0,
+      "Bus": 0,
+      "Truck": 0,
+      "Other vehicle": 0,
+      "Motorcycle": 0,
+      "Motorcyclist": 0,
+      "Bicycle": 0,
+      "Cyclist": 0,
+      "Pedestrian": 0,
+      "Sign": 0,
+      "Traffic light": 0
+    },
+    "qc_decision_counts": {
+      "MANUAL_REVIEW": 11569,
+      "EXCLUDE": 2323
+    },
+    "mapping_errors": 0,
+    "not_ready_reasons": [
+      "No image has signed human SAFE QC; the image completeness and ambiguity reviews remain pending.",
+      "Missing target classes: Car, Bus, Truck, Other vehicle, Motorcycle, Motorcyclist, Bicycle, Cyclist, Pedestrian, Sign, Traffic light"
+    ],
+    "output_path": "D:\\hackathon\\robotaxi-data-centric\\data\\processed\\thanhquang_combined_11class",
+    "zip_path": null,
+    "training_status": "NOT_READY_FOR_TRAINING"
+  },
+  "phase1_corrected_qc": {
+    "images": 100,
+    "instances": 540,
+    "candidate_processed_images": 44,
+    "candidate_manual_review": 42,
+    "candidate_test_excluded": 2,
+    "all_source_manual_review": 84,
+    "all_source_excluded": 16,
+    "checker_correction": "Removed false positives for collinear disjoint segments and valid repeated terminal polygon point; preserved old Phase 1 artifacts."
+  },
+  "notebook": {
+    "TEAM_ID": -1,
+    "modified": false
+  },
+  "training_started": false,
+  "zip_created": false,
+  "submission_created": false,
+  "tests": {
+    "default_command": "python -m pytest -q tests/test_prepare_vietnam.py tests/test_prepare_combined_11class_dataset.py",
+    "default_command_result": "5 passed, 5 setup errors due Windows Temp ACL",
+    "workspace_temp_command": "python -m pytest -q --basetemp=.pytest-tmp tests/test_prepare_vietnam.py tests/test_prepare_combined_11class_dataset.py",
+    "workspace_temp_result": "10 passed"
+  },
+  "artifacts": {
+    "handoff_markdown": "report/individual/thanhquang_vietnamtraffic_integration.md",
+    "dataset_sources": "report/dataset_sources.csv",
+    "combined_output": "data/processed/thanhquang_combined_11class"
+  }
+}

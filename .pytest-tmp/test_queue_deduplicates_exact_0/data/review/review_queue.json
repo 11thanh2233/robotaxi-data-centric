@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "target_classes": [
+    "Car",
+    "Bus",
+    "Truck",
+    "Other vehicle",
+    "Motorcycle",
+    "Motorcyclist",
+    "Bicycle",
+    "Cyclist",
+    "Pedestrian",
+    "Sign",
+    "Traffic light"
+  ],
+  "max_images": 500,
+  "batch_size": 50,
+  "images": [
+    {
+      "image_name": "biker.jpg",
+      "source_dataset": "Vietnam Traffic 5Classes v1",
+      "source_split": "valid",
+      "source_image_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\vt\\valid\\images\\biker.jpg",
+      "source_label_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\vt\\valid\\labels\\biker.txt",
+      "source_class_names": [
+        "Bicycle",
+        "Bus",
+        "Car",
+        "Motorbike",
+        "Person"
+      ],
+      "instances": [
+        {
+          "line": 1,
+          "source_class_id": 3,
+          "source_class_name": "Motorbike",
+          "points": [
+            [
+              0.1,
+              0.1
+            ],
+            [
+              0.4,
+              0.1
+            ],
+            [
+              0.4,
+              0.4
+            ],
+            [
+              0.1,
+              0.4
+            ]
+          ],
+          "target_class_id": null,
+          "target_class_name": "",
+          "issue_flags": []
+        },
+        {
+          "line": 2,
+          "source_class_id": 4,
+          "source_class_name": "Person",
+          "points": [
+            [
+              0.5,
+              0.1
+            ],
+            [
+              0.8,
+              0.1
+            ],
+            [
+              0.8,
+              0.4
+            ],
+            [
+              0.5,
+              0.4
+            ]
+          ],
+          "target_class_id": null,
+          "target_class_name": "",
+          "issue_flags": []
+        }
+      ],
+      "issue_flags": [
+        "human_check_class_mapping",
+        "human_check_missing_or_incomplete_masks",
+        "image_dimensions_unreadable",
+        "unresolved_instance_class_mapping"
+      ],
+      "issue_details": [],
+      "source_qc_status": "",
+      "source_qc_reason": "",
+      "difficulty": "",
+      "sha256": "3e52e4843561b02ce39edeffa0083f259f526530727c7ae609e9d121f3b06ebd",
+      "width": 0,
+      "height": 0,
+      "exact_duplicate_group": "",
+      "near_duplicate_warnings": [],
+      "selected_reasons": [
+        "motorbike_with_person",
+        "multiple_classes"
+      ],
+      "dhash": null,
+      "precomputed_exact_group": "",
+      "review_image_path": "../../data/review/assets/3e52e4843561_biker.jpg",
+      "batch_id": "BATCH-01",
+      "qc_status": "MANUAL_REVIEW",
+      "reviewer": "",
+      "reviewed_at": "",
+      "image_completeness_checked": false,
+      "polygon_quality_checked": false,
+      "class_mapping_checked": false,
+      "review_notes": "",
+      "source_class_distribution": {
+        "Motorbike": 1,
+        "Person": 1
+      }
+    },
+    {
+      "image_name": "old.jpg",
+      "source_dataset": "Vietnam Seg Review 100",
+      "source_split": "train",
+      "source_image_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\v100\\images\\old.jpg",
+      "source_label_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\v100\\labels\\old.txt",
+      "source_class_names": [
+        "car",
+        "truck",
+        "bus",
+        "motorcycle"
+      ],
+      "instances": [
+        {
+          "line": 1,
+          "source_class_id": 0,
+          "source_class_name": "car",
+          "points": [
+            [
+              0.1,
+              0.1
+            ],
+            [
+              0.4,
+              0.1
+            ],
+            [
+              0.4,
+              0.4
+            ],
+            [
+              0.1,
+              0.4
+            ]
+          ],
+          "target_class_id": null,
+          "target_class_name": "",
+          "issue_flags": []
+        }
+      ],
+      "issue_flags": [
+        "exact_duplicate_label_disagreement_check",
+        "human_check_class_mapping",
+        "human_check_missing_or_incomplete_masks",
+        "image_dimensions_unreadable",
+        "unresolved_instance_class_mapping"
+      ],
+      "issue_details": [
+        {
+          "line": "",
+          "issue": "exact_duplicate_label_disagreement_check",
+          "source_class_id": "",
+          "source_class_name": "",
+          "source_label_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\v100\\labels\\old.txt"
+        },
+        {
+          "line": "",
+          "issue": "exact_duplicate_label_disagreement_check",
+          "source_class_id": "",
+          "source_class_name": "",
+          "source_label_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\v100\\labels\\old.txt"
+        }
+      ],
+      "source_qc_status": "",
+      "source_qc_reason": "",
+      "difficulty": "hard",
+      "sha256": "d0afe3b2dcd54ebe6aa3a9a49fbee2204f8d1c75cf0399cad00c177c59ae8211",
+      "width": 960,
+      "height": 540,
+      "exact_duplicate_group": "d0afe3b2dcd54ebe",
+      "near_duplicate_warnings": [],
+      "selected_reasons": [
+        "source_difficulty_hard"
+      ],
+      "precomputed_exact_group": "",
+      "near_duplicate_warning_count": 0,
+      "review_image_path": "../../data/review/assets/d0afe3b2dcd5_old.jpg",
+      "batch_id": "BATCH-01",
+      "qc_status": "MANUAL_REVIEW",
+      "reviewer": "",
+      "reviewed_at": "",
+      "image_completeness_checked": false,
+      "polygon_quality_checked": false,
+      "class_mapping_checked": false,
+      "review_notes": "",
+      "source_class_distribution": {
+        "car": 1
+      }
+    },
+    {
+      "image_name": "car.jpg",
+      "source_dataset": "Vietnam Traffic 5Classes v1",
+      "source_split": "train",
+      "source_image_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\vt\\train\\images\\car.jpg",
+      "source_label_path": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_queue_deduplicates_exact_0\\vt\\train\\labels\\car.txt",
+      "source_class_names": [
+        "Bicycle",
+        "Bus",
+        "Car",
+        "Motorbike",
+        "Person"
+      ],
+      "instances": [
+        {
+          "line": 1,
+          "source_class_id": 2,
+          "source_class_name": "Car",
+          "points": [
+            [
+              0.1,
+              0.1
+            ],
+            [
+              0.9,
+              0.1
+            ],
+            [
+              0.9,
+              0.9
+            ],
+            [
+              0.1,
+              0.9
+            ]
+          ],
+          "target_class_id": null,
+          "target_class_name": "",
+          "issue_flags": []
+        }
+      ],
+      "issue_flags": [
+        "human_check_class_mapping",
+        "human_check_missing_or_incomplete_masks",
+        "image_dimensions_unreadable"
+      ],
+      "issue_details": [],
+      "source_qc_status": "",
+      "source_qc_reason": "",
+      "difficulty": "",
+      "sha256": "829007ef90c012d15cedc147cad495ef921b3ca8269987f301e93bd0299719a2",
+      "width": 0,
+      "height": 0,
+      "exact_duplicate_group": "",
+      "near_duplicate_warnings": [],
+      "selected_reasons": [
+        "representative_class_source_split_sample"
+      ],
+      "dhash": null,
+      "precomputed_exact_group": "",
+      "review_image_path": "../../data/review/assets/829007ef90c0_car.jpg",
+      "batch_id": "BATCH-01",
+      "qc_status": "MANUAL_REVIEW",
+      "reviewer": "",
+      "reviewed_at": "",
+      "image_completeness_checked": false,
+      "polygon_quality_checked": false,
+      "class_mapping_checked": false,
+      "review_notes": "",
+      "source_class_distribution": {
+        "Car": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "trang_thai": "DRAFT_CAN_D_DUYET",
+  "kiem_dinh": {
+    "anh": 600,
+    "cap_anh_nhan": 600,
+    "polygon_v2": 3234,
+    "polygon_loi_ky_thuat_v2": 0,
+    "polygon_tu_cat_v1_da_phuc_hoi": 27,
+    "semantic_visual_inspection": "CHUA_HOAN_THANH_TOAN_BO",
+    "D_approval": "CHUA_CO"
+  },
+  "zip_v2": {
+    "nguoi_1": {"duong_dan": "data/review/team45_600_ai/nguoi_1_done_DRAFT_v2.zip", "anh": 120, "polygon": 653},
+    "nguoi_2": {"duong_dan": "data/review/team45_600_ai/nguoi_2_done_DRAFT_v2.zip", "anh": 120, "polygon": 617},
+    "nguoi_3": {"duong_dan": "data/review/team45_600_ai/nguoi_3_done_DRAFT_v2.zip", "anh": 120, "polygon": 658},
+    "nguoi_4": {"duong_dan": "data/review/team45_600_ai/nguoi_4_done_DRAFT_v2.zip", "anh": 120, "polygon": 670},
+    "nguoi_5": {"duong_dan": "data/review/team45_600_ai/nguoi_5_done_DRAFT_v2.zip", "anh": 120, "polygon": 636}
+  },
+  "ho_so": {
+    "manifest": "data/review/team45_600/team45_600_manifest.csv",
+    "needs_review": "data/review/team45_600/needs_review.csv",
+    "audit_trail": "data/review/team45_600_ai/audit_trail_v2.csv",
+    "bao_cao_qa": "report/individual/thanhquang_team45_600_qa.md"
+  },
+  "can_D_duyet": [
+    "9 anh label rong",
+    "Other vehicle cho ba gac/xich lo/dau keo-ro-mooc",
+    "Sign va Traffic light",
+    "506 mask rider ghep heuristic",
+    "semantic review con lai",
+    "27 polygon phuc hoi hinh hoc"
+  ]
+}

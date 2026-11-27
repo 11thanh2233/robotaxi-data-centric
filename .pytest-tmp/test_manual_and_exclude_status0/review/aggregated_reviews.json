@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T14:36:37.307582+00:00",
+  "records": [
+    {
+      "image_id": "Dataset|train|m.jpg",
+      "source_dataset": "Dataset",
+      "source_split": "train",
+      "image_name": "m.jpg",
+      "status": "MANUAL_REVIEW",
+      "reviewer_selected_status": "MANUAL_REVIEW",
+      "reviewed": true,
+      "review_count": 1,
+      "reviewers": [
+        "R"
+      ],
+      "export_records": [
+        {
+          "reviewer": "R",
+          "reviewed_at": "2026-01-01T00:00:00Z",
+          "reviewed_timestamp_valid": true,
+          "qc_status": "MANUAL_REVIEW",
+          "review_notes": "",
+          "issue_flags": [],
+          "image_completeness_checked": false,
+          "polygon_quality_checked": false,
+          "class_mapping_checked": false,
+          "issue_flags_checked": false,
+          "instance_mappings": {},
+          "source_file": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_manual_and_exclude_status0\\exports\\a.json"
+        }
+      ],
+      "conflict": false,
+      "safe_gate_passed": false,
+      "safe_gate_reasons": [
+        "qc_status_MANUAL_REVIEW",
+        "check_not_confirmed:image_completeness_checked",
+        "check_not_confirmed:polygon_quality_checked",
+        "check_not_confirmed:class_mapping_checked",
+        "check_not_confirmed:issue_flags_checked",
+        "missing_review_notes",
+        "mapping:1:unmapped_instance"
+      ],
+      "instance_mappings": {}
+    },
+    {
+      "image_id": "Dataset|train|x.jpg",
+      "source_dataset": "Dataset",
+      "source_split": "train",
+      "image_name": "x.jpg",
+      "status": "EXCLUDE",
+      "reviewer_selected_status": "EXCLUDE",
+      "reviewed": true,
+      "review_count": 1,
+      "reviewers": [
+        "R"
+      ],
+      "export_records": [
+        {
+          "reviewer": "R",
+          "reviewed_at": "2026-01-01T00:00:00Z",
+          "reviewed_timestamp_valid": true,
+          "qc_status": "EXCLUDE",
+          "review_notes": "",
+          "issue_flags": [],
+          "image_completeness_checked": false,
+          "polygon_quality_checked": false,
+          "class_mapping_checked": false,
+          "issue_flags_checked": false,
+          "instance_mappings": {},
+          "source_file": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_manual_and_exclude_status0\\exports\\a.json"
+        }
+      ],
+      "conflict": false,
+      "safe_gate_passed": false,
+      "safe_gate_reasons": [
+        "qc_status_EXCLUDE",
+        "check_not_confirmed:image_completeness_checked",
+        "check_not_confirmed:polygon_quality_checked",
+        "check_not_confirmed:class_mapping_checked",
+        "check_not_confirmed:issue_flags_checked",
+        "missing_review_notes",
+        "mapping:1:unmapped_instance"
+      ],
+      "instance_mappings": {}
+    }
+  ],
+  "orphan_export_records": []
+}

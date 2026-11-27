@@ -1,0 +1,179 @@
+{
+  "images": 100,
+  "labels": 100,
+  "paired_images": 100,
+  "polygons": 540,
+  "valid_polygons": 138,
+  "errors": [
+    {
+      "file": "train01_00087_jpg.rf.8cd6000d26953285de7836c857fe50e3.jpg",
+      "line": 5,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train01_00240_jpg.rf.f567b63b76324fcfccfb5e4276a9bd47.jpg",
+      "line": 1,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train01_00240_jpg.rf.f567b63b76324fcfccfb5e4276a9bd47.jpg",
+      "line": 12,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train01_00242_jpg.rf.4c5007cf4c52499c8b7535193d3101f5.jpg",
+      "line": 7,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train02_00062_jpg.rf.e353e68728d4c2954c0ada4f308c75ca.jpg",
+      "line": 2,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train02_00210_jpg.rf.271bff88026605c71f96fb6cce1c33a7.jpg",
+      "line": 2,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train02_00218_jpg.rf.b887b476cf9c3501cb36cbff6f366155.jpg",
+      "line": 3,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train02_00296_jpg.rf.eb1685a72f4a1153225fafc94db936f6.jpg",
+      "line": 1,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 1,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 2,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 3,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 4,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 5,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 6,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 7,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 8,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 9,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 10,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 11,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 12,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 13,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 14,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 15,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train03_00008_jpg.rf.8bad59f8a8b5fa73016ee9635dc92a6e.jpg",
+      "line": 16,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "train06_00000_jpg.rf.3a72af250f0c5f79b272eb46ac5cddde.jpg",
+      "line": 20,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "val01_00121_jpg.rf.e6f9c0463ea4b2797cf47208d0734495.jpg",
+      "line": 2,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "val02_00003_jpg.rf.bcfbc8cdebbd9293668aaa73645a2a3b.jpg",
+      "line": 14,
+      "issue": "self_intersection"
+    },
+    {
+      "file": "val02_00003_jpg.rf.bcfbc8cdebbd9293668aaa73645a2a3b.jpg",
+      "line": 18,
+      "issue": "self_intersection"
+    }
+  ],
+  "source_instances": {
+    "car": 179,
+    "truck": 110,
+    "bus": 26,
+    "motorcycle": 225
+  },
+  "target_instances_in_training": {
+    "Car": 75,
+    "Bus": 9,
+    "Truck": 54,
+    "Other vehicle": 0,
+    "Motorcycle": 0,
+    "Motorcyclist": 0,
+    "Bicycle": 0,
+    "Cyclist": 0,
+    "Pedestrian": 0,
+    "Sign": 0,
+    "Traffic light": 0
+  },
+  "class_images": {
+    "car": 70,
+    "truck": 59,
+    "bus": 19,
+    "motorcycle": 51
+  },
+  "small_masks_below_64px_at_640": 25,
+  "exact_duplicate_groups": [],
+  "manual_review_instances": 225,
+  "training_images_used": 44,
+  "images_excluded_for_review_or_polygon_errors": 56
+}

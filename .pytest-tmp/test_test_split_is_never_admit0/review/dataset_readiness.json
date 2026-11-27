@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T14:36:37.333469+00:00",
+  "training_status": "NOT_READY_FOR_TRAINING",
+  "ready_for_training": false,
+  "queue_images": 1,
+  "export_files": [
+    {
+      "file": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_test_split_is_never_admit0\\exports\\test.json",
+      "records": 1
+    }
+  ],
+  "export_records": 1,
+  "export_unique_image_ids": 1,
+  "reviewed_images": 1,
+  "unreviewed_images": 0,
+  "status_counts": {
+    "SAFE": 0,
+    "MANUAL_REVIEW": 0,
+    "EXCLUDE": 1
+  },
+  "reviewers": [
+    "R"
+  ],
+  "reviewer_count": 1,
+  "conflict_image_count": 0,
+  "review_conflict_image_count": 0,
+  "orphan_export_image_count": 0,
+  "conflict_rows": 0,
+  "unresolved_mapping_rows": 0,
+  "missing_queue_image_ids": [],
+  "target_class_instances_safe": {
+    "Car": 0,
+    "Bus": 0,
+    "Truck": 0,
+    "Other vehicle": 0,
+    "Motorcycle": 0,
+    "Motorcyclist": 0,
+    "Bicycle": 0,
+    "Cyclist": 0,
+    "Pedestrian": 0,
+    "Sign": 0,
+    "Traffic light": 0
+  },
+  "source_status_counts": {
+    "Dataset": {
+      "EXCLUDE": 1
+    }
+  },
+  "source_split_status_counts": {
+    "Dataset|test": {
+      "EXCLUDE": 1
+    }
+  },
+  "duplicate_export_warnings": [],
+  "exact_duplicate_groups_represented_in_queue": 0,
+  "exact_duplicate_queue_images": 0,
+  "exact_duplicate_groups_repeated_in_queue": 0,
+  "duplicate_export_record_image_ids": [],
+  "duplicate_export_record_image_count": 0,
+  "near_duplicate_warning_rows": 0,
+  "test_split_images_in_queue": 1,
+  "test_split_image_ids": [
+    "Dataset|test|a.jpg"
+  ],
+  "safe_images": 0,
+  "safe_gate_failure_reasons": {},
+  "not_ready_reasons": [
+    "No image passed the signed human SAFE gate.",
+    "Missing SAFE target classes: Car, Bus, Truck, Other vehicle, Motorcycle, Motorcyclist, Bicycle, Cyclist, Pedestrian, Sign, Traffic light",
+    "No SAFE train images.",
+    "No SAFE valid images.",
+    "Queue contains 1 test-split image(s); they are excluded from candidates."
+  ]
+}

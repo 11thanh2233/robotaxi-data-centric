@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T14:36:37.333469+00:00",
+  "records": [
+    {
+      "image_id": "Dataset|test|a.jpg",
+      "source_dataset": "Dataset",
+      "source_split": "test",
+      "image_name": "a.jpg",
+      "status": "EXCLUDE",
+      "reviewer_selected_status": "EXCLUDE",
+      "reviewed": true,
+      "review_count": 1,
+      "reviewers": [
+        "R"
+      ],
+      "export_records": [
+        {
+          "reviewer": "R",
+          "reviewed_at": "2026-01-01T00:00:00Z",
+          "reviewed_timestamp_valid": true,
+          "qc_status": "SAFE",
+          "review_notes": "Checked image and annotation",
+          "issue_flags": [],
+          "image_completeness_checked": true,
+          "polygon_quality_checked": true,
+          "class_mapping_checked": true,
+          "issue_flags_checked": true,
+          "instance_mappings": {
+            "1": {
+              "target_class_id": 0,
+              "target_class_name": "Car"
+            }
+          },
+          "source_file": "D:\\hackathon\\robotaxi-data-centric\\.pytest-tmp\\test_test_split_is_never_admit0\\exports\\test.json"
+        }
+      ],
+      "conflict": false,
+      "safe_gate_passed": false,
+      "safe_gate_reasons": [
+        "test_split_excluded"
+      ],
+      "instance_mappings": {}
+    }
+  ],
+  "orphan_export_records": []
+}

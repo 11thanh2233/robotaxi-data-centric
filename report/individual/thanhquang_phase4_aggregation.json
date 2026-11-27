@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T10:02:20.845454+00:00",
+  "training_status": "NOT_READY_FOR_TRAINING",
+  "ready_for_training": false,
+  "queue_images": 500,
+  "export_files": [
+    {
+      "file": "data\\review\\exports\\review_thanhquang_pilot5.json",
+      "records": 500
+    }
+  ],
+  "export_records": 500,
+  "export_unique_image_ids": 500,
+  "reviewed_images": 0,
+  "unreviewed_images": 500,
+  "status_counts": {
+    "SAFE": 0,
+    "MANUAL_REVIEW": 500,
+    "EXCLUDE": 0
+  },
+  "reviewers": [],
+  "reviewer_count": 0,
+  "conflict_image_count": 0,
+  "review_conflict_image_count": 0,
+  "orphan_export_image_count": 0,
+  "conflict_rows": 0,
+  "unresolved_mapping_rows": 13703,
+  "missing_queue_image_ids": [],
+  "target_class_instances_safe": {
+    "Car": 0,
+    "Bus": 0,
+    "Truck": 0,
+    "Other vehicle": 0,
+    "Motorcycle": 0,
+    "Motorcyclist": 0,
+    "Bicycle": 0,
+    "Cyclist": 0,
+    "Pedestrian": 0,
+    "Sign": 0,
+    "Traffic light": 0
+  },
+  "source_status_counts": {
+    "Vietnam Traffic 5Classes v1": {
+      "MANUAL_REVIEW": 499
+    },
+    "Vietnam Seg Review 100": {
+      "MANUAL_REVIEW": 1
+    }
+  },
+  "source_split_status_counts": {
+    "Vietnam Traffic 5Classes v1|valid": {
+      "MANUAL_REVIEW": 124
+    },
+    "Vietnam Traffic 5Classes v1|train": {
+      "MANUAL_REVIEW": 375
+    },
+    "Vietnam Seg Review 100|train": {
+      "MANUAL_REVIEW": 1
+    }
+  },
+  "duplicate_export_warnings": [],
+  "exact_duplicate_groups_represented_in_queue": 49,
+  "exact_duplicate_queue_images": 49,
+  "exact_duplicate_groups_repeated_in_queue": 0,
+  "duplicate_export_record_image_ids": [],
+  "duplicate_export_record_image_count": 0,
+  "near_duplicate_warning_rows": 267,
+  "test_split_images_in_queue": 0,
+  "test_split_image_ids": [],
+  "safe_images": 0,
+  "safe_gate_failure_reasons": {},
+  "not_ready_reasons": [
+    "No image passed the signed human SAFE gate.",
+    "Missing SAFE target classes: Car, Bus, Truck, Other vehicle, Motorcycle, Motorcyclist, Bicycle, Cyclist, Pedestrian, Sign, Traffic light",
+    "No SAFE train images.",
+    "No SAFE valid images."
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T14:36:35Z",
+  "queue_images": 500,
+  "actually_processed_images": 500,
+  "direct_vision_inspected_images": 0,
+  "programmatic_qc_only_images": 500,
+  "ai_status_counts": {
+    "AI_MANUAL_REVIEW": 499,
+    "AI_EXCLUDE": 1
+  },
+  "instances": 13703,
+  "geometry_status_counts": {
+    "VALID_GEOMETRY": 5891,
+    "GEOMETRY_ERROR": 7812
+  },
+  "reliably_mapped_instances": 0,
+  "unresolved_instances": 13703,
+  "target_class_coverage": {
+    "Car": 0,
+    "Bus": 0,
+    "Truck": 0,
+    "Other vehicle": 0,
+    "Motorcycle": 0,
+    "Motorcyclist": 0,
+    "Bicycle": 0,
+    "Cyclist": 0,
+    "Pedestrian": 0,
+    "Sign": 0,
+    "Traffic light": 0
+  },
+  "source_split_counts": {
+    "Vietnam Traffic 5Classes v1|valid": 124,
+    "Vietnam Traffic 5Classes v1|train": 375,
+    "Vietnam Seg Review 100|train": 1
+  },
+  "duplicate_groups_in_queue": 0,
+  "cross_split_leakage_groups": 0,
+  "domain_mismatch": true,
+  "candidate_dataset_created": false,
+  "training_status": "NOT_READY_FOR_TRAINING",
+  "not_ready_reasons": [
+    "No direct semantic visual review was completed.",
+    "All instance mappings remain unresolved.",
+    "No AI-reviewed candidate can be created without reliable per-instance mappings.",
+    "Target-class coverage is zero for all 11 classes.",
+    "Human approval remains mandatory."
+  ],
+  "human_review": {
+    "reviewed_images": 0,
+    "safe_images": 0,
+    "source_export_preserved": true
+  }
+}
