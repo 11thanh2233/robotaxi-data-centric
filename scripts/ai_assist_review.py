@@ -60,6 +60,20 @@ def compare_instances(original, comparison, width, height, threshold=.75):
     b = [mask(x, w, h) for x in other]
     scores = np.array([[iou(x,y) for y in b] for x in a], dtype=float).reshape(len(a),len(b))
     operations, alternatives, flags = [], [], []
+    # Reserve clear reciprocal high-IoU matches before evaluating competitors.
+    # Nearby, independently matched objects must not create spurious split
+    # warnings. Keep close competing matches unresolved.
+    settled = {}
+    if len(a) and len(b):
+        for i in range(len(a)):
+            j = int(np.argmax(scores[i]))
+            score = float(scores[i,j])
+            row_other = max((float(scores[i,k]) for k in range(len(b)) if k != j), default=0.)
+            col_other = max((float(scores[k,j]) for k in range(len(a)) if k != i), default=0.)
+            if (int(np.argmax(scores[:,j])) == i and score >= max(threshold,.95)
+                    and score - max(row_other,col_other) >= .10):
+                settled[i] = j
+    reserved = set(settled.values())
     matched = set()
     for i, instance in enumerate(base):
         sid = str(instance["source_instance_id"])
@@ -71,9 +85,18 @@ def compare_instances(original, comparison, width, height, threshold=.75):
         if not len(other):
             flags.append({"issue":"unmatched_original","source_id":sid})
             continue
-        j = int(np.argmax(scores[i]))
+        available = [k for k in range(len(b)) if k not in reserved]
+        if i in settled:
+            j = settled[i]
+            mutual = True
+        elif not available:
+            flags.append({"issue":"unmatched_or_ambiguous_original","source_id":sid,"best_iou":round(float(scores[i].max()),4)})
+            continue
+        else:
+            j = max(available,key=lambda k:float(scores[i,k]))
+            remaining = [k for k in range(len(a)) if k not in settled]
+            mutual = max(remaining,key=lambda k:float(scores[k,j])) == i
         score = float(scores[i,j])
-        mutual = int(np.argmax(scores[:,j])) == i
         if score < .15 or not mutual:
             flags.append({"issue":"unmatched_or_ambiguous_original","source_id":sid,"best_iou":round(score,4)})
             continue
@@ -81,7 +104,9 @@ def compare_instances(original, comparison, width, height, threshold=.75):
         ref = other[j]
         target_cls = ref["source_class_id"]
         # Similar masks with competing matches may represent split/merge errors.
-        ambiguous = int(np.count_nonzero(scores[i] >= .15)) > 1 or int(np.count_nonzero(scores[:,j] >= .15)) > 1
+        ambiguous = i not in settled and (
+            sum(float(scores[i,k]) >= .15 for k in available) > 1
+            or sum(float(scores[k,j]) >= .15 for k in range(len(a)) if k not in settled) > 1)
         if ambiguous:
             flags.append({"issue":"possible_split_or_merge","source_id":sid,"best_iou":round(score,4)})
             continue

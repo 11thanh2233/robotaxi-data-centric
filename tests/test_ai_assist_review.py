@@ -42,3 +42,17 @@ def test_invalid_source_not_kept():
     ops,alts,flags=ai.compare_instances([bad],None,100,100)
     assert not ops and not alts
     assert any(x["issue"]=="invalid_original_geometry" for x in flags)
+
+
+def test_overlapping_but_individually_matching_objects_are_not_splits():
+    objects=[inst(1,0,.1,.1,.5,.5),inst(2,0,.3,.1,.7,.5)]
+    ops,alts,flags=ai.compare_instances(objects,objects,100,100)
+    assert len(ops)==2 and not alts
+    assert [x["issue"] for x in flags]==["prediction_agreement_not_ground_truth"]*2
+
+
+def test_indistinguishable_duplicate_masks_stay_ambiguous():
+    objects=[inst(1,0),inst(2,0)]
+    ops,alts,flags=ai.compare_instances(objects,objects,100,100)
+    assert any(x["issue"]=="possible_split_or_merge" for x in flags)
+    assert not alts

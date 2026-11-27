@@ -116,3 +116,13 @@ READY_FOR_NOTEBOOK_DATA_CHECK; run organiser Steps 1 and 2 on the frozen ZIP
 before training. Use TEAM_ID=50, yolo26n-seg and imgsz=640. The notebook checks
 and the eventual model export/self-check remain mandatory. Keep all images,
 ZIPs, review exports and approval files outside Git.
+
+## QC handoff after the comparison
+
+On the data host, run `python scripts/prepare_qc_handoff.py` after prepare.
+This uses the original AI draft by default, recomputes comparison flags with
+reciprocal matching, and creates a local priority CSV plus side-by-side
+original/candidate overlays for all images. Open
+`data/review/automation/qc_handoff/index.html`. P0 and P1 first; P2 and P3
+still need review. Existing reviews and labels are untouched. Choose a fresh
+--out directory if rerunning. Share the output via the team Drive, not Git.
